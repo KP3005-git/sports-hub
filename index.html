@@ -148,9 +148,9 @@ html.touch .rbtn::after{content:"";position:absolute;inset:-8px}
 .row .rk{color:var(--gold2);font-size:11px;font-weight:800;margin-right:3px}
 .row .rec{color:var(--mut);font-size:11px;margin-left:4px;font-weight:400}
 .row .sc{font-weight:900;font-size:20px;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
-.row .spread,.row .ml,.gdwho .ml,.mongame .note .ml{flex:none;font-size:12px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .spread,.row .ml,.gdwho .ml,.gdwho .spread,.mongame .note .ml,.mongame .note .spread,.monmeta .ml,.monmeta .spread{flex:none;font-size:12px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .row .ml.fav,.gdwho .ml.fav,.mongame .note .ml.fav,.monmeta .ml.fav{font-weight:800;color:var(--gold2)}
-.row .score-odds{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+.row .score-odds,.gdwho .score-odds,.monmeta .score-odds,.mongame .note .score-odds{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
 .row .spread-label{font-size:10px;margin-right:3px}
 .row:has(> .score-odds) > .sc:empty{display:none}
 .row.lose .sc,.row.lose .nm{color:var(--mut)}
@@ -818,10 +818,12 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
 .score-wall:not(.reorder) .grid:has(> .g[data-ev])>:not(.g[data-ev]){grid-column:1/-1}
 .score-wall:not(.reorder) .grid>.g[data-ev]{padding:6px 4px 4px;border-radius:6px;min-width:0;position:relative}
 .score-wall:not(.reorder) .grid>.g[data-ev]>.row{display:flex;min-height:22px;padding:0;gap:2px}
-.score-wall:not(.reorder) .grid>.g[data-ev]>.row .nm{font:750 12px/1.2 system-ui;white-space:nowrap;min-width:0}
-.score-wall:not(.reorder) .grid>.g[data-ev]>.row .sc{font-size:16px;min-width:0;line-height:1.2}
+.score-wall:not(.reorder) .grid>.g[data-ev]>.row .nm{font:750 12px/1.2 system-ui;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.score-wall:not(.reorder) .grid>.g[data-ev]>.row .sc{font-size:16px;min-width:0;line-height:1.2;flex:none}
+.score-wall:not(.reorder) .grid>.g[data-ev]>.row .score-odds{display:inline-flex;align-items:center;flex:none;gap:0;min-width:0}
+.score-wall:not(.reorder) .grid>.g[data-ev]>.row .spread{display:inline-block;border:1px solid var(--line);padding:0 3px;border-radius:6px;font-size:9px;font-weight:800;line-height:1.35}
 .score-wall:not(.reorder) .grid>.g[data-ev] .score-abbr{display:inline}
-.score-wall:not(.reorder) .grid>.g[data-ev] :is(.score-name,.rk,.pos,.rec,.rbtn,.tlogo,.score-odds,.score-tv,.addslip,.score-details-label),
+.score-wall:not(.reorder) .grid>.g[data-ev] :is(.score-name,.rk,.pos,.rec,.rbtn,.tlogo,.ml,.spread-label,.score-tv,.addslip,.score-details-label),
 .score-wall:not(.reorder) .grid>.g[data-ev]>:is(.dh,.mv,.sit,.tags,.lgtag,.watchpill,hub-live-odds),
 .score-wall:not(.reorder) .grid>.g[data-ev]>.row>img,.score-wall:not(.reorder) .grid>.g[data-ev]>.row>span:first-child{display:none}
 .score-wall:not(.reorder) .grid>.g[data-ev]>.foot{display:block;margin:3px 0 0;padding:3px 0 0;font:650 10px/1.22 system-ui;overflow-wrap:anywhere}
@@ -840,6 +842,7 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
 .phone-scores:not(.score-wall) .g[data-ev]>.row .rec{display:block;margin:3px 0 0;font-size:.7rem}
 .phone-scores:not(.score-wall) .g[data-ev]>.row .ml{border:1px solid var(--line);padding:3px 6px;border-radius:6px}
 .phone-scores:not(.score-wall) .g[data-ev]>.row .ml::before{content:'ML ';font-size:.65rem}
+.phone-scores:not(.score-wall) .g[data-ev]>.row .spread{border:1px solid var(--line);padding:3px 6px;border-radius:6px}
 .phone-scores:not(.score-wall) .g[data-ev]>.tags .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .phone-scores:not(.score-wall) .g[data-ev]>.foot .score-tv{display:inline}
 .phone-scores:not(.score-wall) .g[data-ev]>.foot .st.l{color:var(--ok)}
@@ -2783,7 +2786,7 @@ async function openGame(lg, id, opts={}){
     const vids=(d.videos||[]).map(v=>hlFromSummary(v,lg,g)).filter(Boolean);
     (HL.items||[]).filter(x=>x.eventId===id).forEach(x=>{ if(!vids.some(v=>v.id===x.id)) vids.push(x); });
     const groups=gdPlays(d, lg), sit=gdSituation(d, lg, g, groups);
-    const side=t=>`<div class="gdteam">${t.logo?teamLogoBtn(lg, t.id, t.logo):''}<div class="gdwho"><b>${t.rank?'#'+t.rank+' ':''}${esc(t.full||t.name)}${sit&&sit.poss&&sit.poss.id===t.id&&isFootball(lg)?' <span title="Possession">🏈</span>':''} ${mlSpan(g, t===g.home?'home':'away')}</b><span class="note">${esc(t.record||'')}</span>${t.id?`<button type="button" class="btn sm" data-roster="${esc(lg)}|${esc(t.id)}">Roster</button>`:''}</div><div class="gdsc">${t.score??''}</div></div>`;
+    const side=t=>`<div class="gdteam">${t.logo?teamLogoBtn(lg, t.id, t.logo):''}<div class="gdwho"><b>${t.rank?'#'+t.rank+' ':''}${esc(t.full||t.name)}${sit&&sit.poss&&sit.poss.id===t.id&&isFootball(lg)?' <span title="Possession">🏈</span>':''} ${scoreOdds(g, t===g.home?'home':'away')}</b><span class="note">${esc(t.record||'')}</span>${t.id?`<button type="button" class="btn sm" data-roster="${esc(lg)}|${esc(t.id)}">Roster</button>`:''}</div><div class="gdsc">${t.score??''}</div></div>`;
     // keep scroll position + open drive/period groups across refreshes
     const modal=$('#gdmodal'), st=modal?modal.scrollTop:0, pbpEl=$('#gdpbp'), pst=pbpEl?pbpEl.scrollTop:0;
     const openKeys = pbpEl ? new Set([...pbpEl.querySelectorAll('details[open]')].map(x=>x.dataset.gk)) : null;
@@ -7143,7 +7146,7 @@ function monScoreHTML(g,w=monWatch()){
   const leadA=g.away.score!=null && g.home.score!=null && g.away.score>g.home.score;
   const leadH=g.away.score!=null && g.home.score!=null && g.home.score>g.away.score;
   const poss=id=>g.state==='in' && g.sit && g.sit.poss===id;
-  const side=(t, lead)=>`<div><div class="monname">${t.logo?teamLogoBtn(g.lg, t.id, t.logo, 'monlogo')+' ':''}${esc(t.abbr||t.name)}${poss(t.id)?' <span class="monposs" title="Possession">●</span>':''}</div><div class="monpts${lead?' lead':''}">${t.score??'–'}</div><div class="monmeta">${esc(t.name)} ${mlSpan(g, t===g.home?'home':'away')}</div></div>`;
+  const side=(t, lead)=>`<div><div class="monname">${t.logo?teamLogoBtn(g.lg, t.id, t.logo, 'monlogo')+' ':''}${esc(t.abbr||t.name)}${poss(t.id)?' <span class="monposs" title="Possession">●</span>':''}</div><div class="monpts${lead?' lead':''}">${t.score??'–'}</div><div class="monmeta">${esc(t.name)} ${scoreOdds(g, t===g.home?'home':'away')}</div></div>`;
   const tag = g.state==='post' ? 'FINAL' : g.state==='pre' ? 'UPCOMING' : 'LIVE';
   const dd = isFootball(g.lg) && g.sit && g.sit.dd ? g.sit.dd : '';
   const ball = poss(g.away.id)?g.away.abbr+' ball':poss(g.home.id)?g.home.abbr+' ball':'';
@@ -7320,7 +7323,7 @@ function monPaintSetup(opts){
     if(betsForEvent(DATA.placedBets,g.id).length) tags.push('🎟️ bet');
     const key=g.lg+'|'+g.id, pinned=pins.includes(key);
     const st=g.state==='in'?'LIVE':g.state==='post'?'FINAL':'UPCOMING';
-    const mlNote=(g.ml&&(g.ml.away!=null||g.ml.home!=null))?` · ${mlSpan(g,'away')}${g.ml.away!=null&&g.ml.home!=null?' / ':''}${mlSpan(g,'home')}`:'';
+    const mlNote=(scoreOdds(g,'away')||scoreOdds(g,'home'))?` · ${scoreOdds(g,'away')}${scoreOdds(g,'away')&&scoreOdds(g,'home')?' / ':''}${scoreOdds(g,'home')}`:'';
     const show=w && String(w.id)===String(g.id) && w.lg===g.lg;
     return `<div class="mongame"><div class="nm">${show?watchMark(w.reason):''}${esc(LG[g.lg].short)} · ${esc(g.away.abbr)} ${g.away.score??''} @ ${esc(g.home.abbr)} ${g.home.score??''} <span class="badge ${g.state==='in'?'b-g':'b-n'}">${st}</span> ${g.cup?cupBadge(g):''} ${tags.map(t=>`<span class="note">${esc(t)}</span>`).join(' ')}<div class="note">${esc(statusTxt(g))}${pr?` · priority ${pr}`:''}${mlNote}</div></div><button type="button" class="btn sm ${pinned?'pri':''}" data-monpin="${esc(key)}">${pinned?'Pinned':'Pin'}</button></div>`;
   }).join('') : `<div class="empty">${esc(MON.err||'No games found.')}</div>`;
