@@ -6675,14 +6675,17 @@ function leagueWallShell(){
 }
 function wallLeader(g,competition){
   if(g.state==='pre'||!competition)return '';
-  const football=isFootball(g.lg),category=football?'passingYards':'points';
+  const categories=isFootball(g.lg)?[['passingYards','pass yds']]:[['points','pts']];
+  if(g.lg==='nfl')categories.push(['rushingYards','rush yds'],['receivingYards','rec yds']);
   const groups=[...(competition.leaders||[]),...(competition.competitors||[]).flatMap(side=>side.leaders||[])];
-  const leaders=groups.filter(group=>group.name===category).flatMap(group=>group.leaders||[]);
-  const first=leaders.filter(p=>p.athlete&&Number.isFinite(p.value)&&p.value>0).sort((a,b)=>b.value-a.value)[0];
-  if(!first)return '';
-  const player=first.athlete,photo=player.headshot?.href||player.headshot;
-  return '<div class="wall-leader">'+(typeof photo==='string'?'<img alt="" loading="lazy" src="'+esc(photo)+'">':'')+
-    '<span>'+esc(player.shortName||player.displayName)+'</span><b>'+esc(first.value)+(football?' pass yds':' pts')+'</b></div>';
+  return categories.map(([category,unit])=>{
+    const leaders=groups.filter(group=>group.name===category).flatMap(group=>group.leaders||[]);
+    const first=leaders.filter(p=>p.athlete&&Number.isFinite(p.value)&&p.value>0).sort((a,b)=>b.value-a.value)[0];
+    if(!first)return '';
+    const player=first.athlete,photo=player.headshot?.href||player.headshot;
+    return '<div class="wall-leader">'+(typeof photo==='string'?'<img alt="" loading="lazy" src="'+esc(photo)+'">':'')+
+      '<span>'+esc(player.shortName||player.displayName)+'</span><b>'+esc(first.value)+' '+unit+'</b></div>';
+  }).join('');
 }
 function wallGameVisual(g){
   if(isFootball(g.lg)&&isLive(g)){

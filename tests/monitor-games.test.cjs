@@ -28,6 +28,10 @@ for(const phone of [false,true]){
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     const games=[matchup('101','IND','HOU','in'),matchup('102','CHI','GB','pre')];
+    const side=games[0].competitions[0].competitors;
+    const leader=(name,player,value)=>({name,leaders:[{athlete:{shortName:player},value}]});
+    side[0].leaders=[leader('passingYards','A. Quarterback',168),leader('rushingYards','A. Runner',44)];
+    side[1].leaders=[leader('rushingYards','B. Runner',91),leader('receivingYards','B. Receiver',67)];
     await page.clock.install({time:new Date('2026-11-29T18:30:00Z')});
     await page.addInitScript(()=>localStorage.setItem('sportsHub.monitor.league','nfl'));
     await context.route('**/*',route=>{
@@ -48,6 +52,10 @@ for(const phone of [false,true]){
     const game=n=>panel(n).getByRole('combobox',{name:'Game',exact:true});
     const cycle=n=>panel(n).getByRole('checkbox',{name:'Rotate games'});
     const target=()=>wall.getByRole('combobox',{name:'Add games to'});
+    const rows=wall.locator('.wall-card').filter({has:page.locator('[data-wall-open="101"]')}).locator('.wall-leader');
+    await rows.first().waitFor();
+    assert.deepEqual(await rows.locator('span').allTextContents(),['A. Quarterback','B. Runner','B. Receiver']);
+    assert.deepEqual(await rows.locator('b').allTextContents(),['168 pass yds','91 rush yds','67 rec yds']);
     await open('101').click();
     await screen(1).selectOption('plays');
     await open('102').click();
