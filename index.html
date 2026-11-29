@@ -851,14 +851,25 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
 .wall-leader{display:flex;align-items:center;gap:5px;border-top:1px solid #384a60;margin-top:6px;padding-top:4px;color:#d6e5f5;font-size:.73rem;line-height:1.2}
 .wall-leader img{flex:none;width:27px;height:24px;object-fit:cover;object-position:top;background:#223349;border-radius:5px}.wall-leader b{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;color:#ffe1a2}
 @media(max-width:600px){.wall-leader{font-size:.65rem}.wall-leader img{width:22px;height:20px}}
-.wall-layout,.wall-detail,.wall-panel-body{min-width:0}
-.wall-layout:has(.wall-detail:not([hidden])){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
-.wall-detail{position:sticky;top:0;overflow:hidden;background:linear-gradient(150deg,#182f4b,#0d1929 60%);border:1px solid #527599;border-radius:12px;color:#f3f7ff}
-.wall-detail:not([hidden]){display:flex;flex-direction:column;box-sizing:border-box;height:calc(100vh - 5rem);height:calc(100dvh - 5rem)}
+.wall-layout,.wall-details,.wall-detail,.wall-panel-body{min-width:0}
+.wall-layout:has(.wall-detail){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.wall-details:not([hidden]){position:sticky;top:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));max-height:calc(100dvh - 5rem);overflow:auto}
+.wall-detail{display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - 5rem);overflow:hidden;background:linear-gradient(150deg,#182f4b,#0d1929 60%);border:1px solid #527599;border-radius:12px;color:#f3f7ff}
+.wall-details:has(.wall-detail + .wall-detail) .wall-detail{height:clamp(21rem,calc(50dvh - 3rem),32rem)}
+@media(min-width:881px){.wall-layout:has(.wall-detail + .wall-detail){grid-template-columns:minmax(14rem,.65fr) minmax(0,1.65fr)}}
+@media(min-width:881px) and (min-height:521px){
+ .wall-details:has(.wall-detail + .wall-detail){height:calc(100dvh - 5rem);grid-auto-rows:minmax(21rem,1fr)}
+ .wall-details:has(.wall-detail + .wall-detail) .wall-detail{height:auto}
+}
 .wall-detail>:not(.wall-panel-body){flex:none}
 .wall-detail header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px 9px;background:linear-gradient(114deg,#223d60,#14283e 65%,#27405b)}
 .wall-detail header small{color:#b4d9fa;font:750 .68rem system-ui;letter-spacing:.13em;text-transform:uppercase}
 .wall-detail header h3{margin:2px 0;color:#fff;font-size:1.35rem}
+.wall-detail header>div{min-width:0}.wall-detail header select{display:block;margin-top:4px;max-width:100%;font:700 1.15rem system-ui}
+.wall-target,.wall-game-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;color:#ccdeef;font-size:.83rem}
+.wall-target{margin:0 0 14px}.wall-game-actions{padding:7px 14px;border-top:1px solid #395069}.wall-game-actions button{margin-left:auto}
+.wall-target select,.wall-detail header select{padding:5px 8px;background:#122238;color:#fff;border:1px solid #526881;border-radius:6px}
+.wall-game-actions label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .wall-picker{display:flex;align-items:center;gap:10px;padding:9px 14px;border-block:1px solid #395069;color:#ccdeef;font-size:.83rem}
 .wall-picker select{flex:1;min-width:0;background:#122238;color:#fff;border:1px solid #526881;padding:7px 10px}
 .wall-rotation{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:7px 14px;border-bottom:1px solid #395069;color:#ccdeef;font-size:.8rem}
@@ -883,8 +894,8 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
 .wall-turf i,.wall-turf b{position:absolute;top:0;bottom:0;width:2px;background:#fed776;transform:translateX(-50%)}.wall-turf i{background:white;width:4px;box-shadow:0 0 3px #081221}
 .wall-periods{margin-top:6px;overflow:auto}.league-wall .wall-periods table.ls,#monboard .wall-periods table.ls{display:table;width:100%;margin:0;font:650 .65rem system-ui;color:#ccdaeb}
 .league-wall .wall-periods table.ls :is(th,td),#monboard .wall-periods table.ls :is(th,td){padding:1px 3px;color:inherit;text-align:center;font-size:inherit}
-@media(max-width:880px){.wall-layout:has(.wall-detail:not([hidden])){grid-template-columns:minmax(0,1fr)}.wall-detail{position:static;grid-row:1}.wall-detail:not([hidden]){height:82vh;height:82dvh}}
-@media(max-height:520px){.wall-detail:not([hidden]){position:static;height:auto}.wall-panel-body{flex:none;box-sizing:border-box;height:62vh;height:62dvh}}
+@media(max-width:880px){.wall-layout:has(.wall-detail){grid-template-columns:minmax(0,1fr)}.wall-details:not([hidden]){position:static;grid-row:1;max-height:82dvh}.wall-detail{height:82dvh}}
+@media(max-height:520px){.wall-details:not([hidden]){position:static;max-height:none}.wall-details .wall-detail,.wall-details:has(.wall-detail + .wall-detail) .wall-detail{height:auto}.wall-panel-body{flex:none;box-sizing:border-box;height:62vh;height:62dvh}}
 @media(max-width:600px){.wall-card .wall-open,.wall-card .wall-stats-toggle{padding:5px;font-size:.69rem}.wall-card .wall-open span{display:none}.wall-drive small{font-size:.64rem}}
 
 .nfl-report{margin:12px 0 18px}.nfl-report-head{display:flex;gap:14px;align-items:center;padding:14px 18px;border:1px solid #3b536b;border-radius:12px;background:repeating-linear-gradient(110deg,transparent 0 36px,#ffffff09 36px 38px),linear-gradient(108deg,#12263d,#284b61);color:#fff}
@@ -6648,8 +6659,8 @@ const MON_PANELS = [
 const MON = { on:false, force:false, hold:false, pool:[], games:[], gi:0, pi:0, panels:['score'], sums:new Map(), prev:new Map(), flash:null, flashUntil:0, rot:null, fallback:false, err:'', ctx:null, wake:null, wakeNote:'', playedClip:'' };
 const leagueWall={
   league:LGS.includes(pref.get('monitor.league',''))?pref.get('monitor.league',''):'',
-  filter:pref.get('monitor.leagueFilter','all'), feeds:new Map(), request:0, stats:null, detail:null,
-  autoRotate:pref.get('monitor.panelAutoRotate','0')==='1', panelTimer:null
+  filter:pref.get('monitor.leagueFilter','all'), feeds:new Map(), request:0, stats:null,
+  panels:new Map(), target:'', nextPanel:1, summaries:new Map()
 };
 if(!['all','live','close'].includes(leagueWall.filter)) leagueWall.filter='all';
 function monitorLeagueSelect(){
@@ -6659,7 +6670,8 @@ function monitorLeagueSelect(){
 function leagueWallShell(){
   return '<div class="league-wall"><div class="wall-heading"><div><small>League monitor</small><h2></h2></div><span class="wall-updated"></span></div>'+
     '<div class="wall-filters" role="group" aria-label="Score filter">'+[['all','All games'],['live','Live only'],['close','Close games']].map(([key,label])=>'<button type="button" data-wall-filter="'+key+'">'+label+' <b></b></button>').join('')+'</div>'+
-    '<div class="wall-notice" role="status"></div><div class="wall-layout"><div class="wall-games"></div><section class="wall-detail" aria-label="Game panels" hidden></section></div></div>';
+    '<label class="wall-target" hidden>Add games to <select data-wall-target aria-label="Add games to"></select></label>'+
+    '<div class="wall-notice" role="status"></div><div class="wall-layout"><div class="wall-games"></div><section class="wall-details" aria-label="Game panels" hidden></section></div></div>';
 }
 function wallLeader(g,competition){
   if(g.state==='pre'||!competition)return '';
@@ -6680,16 +6692,16 @@ function wallGameVisual(g){
   if(g.state!=='pre'&&g.periodLines)return '<div class="wall-periods">'+g.periodLines+'</div>';
   return '';
 }
-function wallPanelContent(detail,g){
-  const d=detail.summary,id=detail.panel;
+function wallPanelContent(id,g,source){
+  const d=source.summary;
   if(id==='score'){
     const score=monScoreHTML(g,null);
     const visual=d?(isFootball(g.lg)?gdField(d,g.lg,g,gdPlays(d,g.lg)):gdWinProb(d,g)):'';
     return score+visual;
   }
   if(id==='picks')return gdPicksHTML(g,d,false);
-  if(id==='inj'&&!d&&detail.error)return gdInjHTML({},g.lg,g);
-  if(!d)return '<p role="status">'+(detail.error?'Game details are unavailable.':'Loading game details…')+'</p>';
+  if(id==='inj'&&!d&&source.error)return gdInjHTML({},g.lg,g);
+  if(!d)return '<p role="status">'+(source.error?'Game details are unavailable.':'Loading game details…')+'</p>';
   if(id==='clips'){
     const clip=monClips(d)[0];
     return clip?'<figure class="wall-clip"><video controls playsinline preload="none" src="'+esc(clip.url)+'"></video><figcaption>'+esc(clip.title)+'</figcaption></figure>':'<p>No highlights available for this game yet.</p>';
@@ -6699,74 +6711,125 @@ function wallPanelContent(detail,g){
 function wallPanelOptions(lg){
   return MON_PANELS.filter(p=>(p.id!=='field'||isFootball(lg))&&(p.id!=='fantasy'||lg==='nfl'));
 }
-function closeWallDetail(){
-  clearTimeout(leagueWall.panelTimer);
-  leagueWall.panelTimer=null;
-  leagueWall.detail=null;
+function closeWallPanel(panel){
+  clearTimeout(panel.timer);
+  leagueWall.panels.delete(panel.id);
+  if(leagueWall.target===panel.id)leagueWall.target=leagueWall.panels.keys().next().value||'';
+  if(!leagueWall.panels.size)leagueWall.nextPanel=1;
 }
-function armWallPanelTimer(){
-  clearTimeout(leagueWall.panelTimer);
-  leagueWall.panelTimer=null;
-  const detail=leagueWall.detail;
-  if(!detail||!leagueWall.autoRotate||document.hidden||TAB!=='monitor')return;
-  leagueWall.panelTimer=setTimeout(()=>{
-    if(detail!==leagueWall.detail||document.hidden||TAB!=='monitor'||!leagueWall.autoRotate)return;
-    const views=wallPanelOptions(detail.lg);
-    const next=(views.findIndex(p=>p.id===detail.panel)+1)%views.length;
-    selectWallPanel(views[next].id);
-  },monInterval()*1000);
+function clearWallDetails(){
+  for(const panel of leagueWall.panels.values())closeWallPanel(panel);
+  leagueWall.summaries.clear();
+  document.querySelectorAll('.wall-details').forEach(el=>{el.hidden=true;el.replaceChildren();});
 }
-function paintWallDetail(wall,g){
-  const host=wall.querySelector('.wall-detail'),detail=leagueWall.detail;
-  const active=Boolean(wall.closest('#monboard'))===MON.on;
-  if(!g||!detail||!active||g.id!==detail.id){
-    host.hidden=true;host.replaceChildren();delete host.dataset.game;return;
+function addWallGame(g){
+  let panel=leagueWall.panels.get(leagueWall.target);
+  if(g.lg!=='nfl'&&panel&&!panel.games.has(g.id)){clearWallDetails();panel=null;}
+  if(!panel){
+    const id=String(leagueWall.nextPanel++);
+    panel={id,lg:g.lg,games:new Map(),active:g.id,rotateGames:false,timer:null};
+    leagueWall.panels.set(id,panel);
+    leagueWall.target=id;
   }
-  host.hidden=false;
-  if(host.dataset.game!==g.id){
-    host.dataset.game=g.id;
-    const panels=wallPanelOptions(g.lg);
-    host.innerHTML='<header><div><small>'+esc(LG[g.lg].short)+' · Game panels</small><h3>'+esc(g.away.abbr+' at '+g.home.abbr)+'</h3></div><button type="button" class="btn sm" data-wall-close>Close</button></header>'+
-      '<label class="wall-picker">View<select data-wall-panel>'+panels.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('')+'</select></label>'+
-      '<div class="wall-rotation"><button type="button" data-wall-rotate aria-label="Auto-rotate game panels"></button><label>Interval <select data-wall-delay aria-label="Seconds per game panel">'+[8,12,20].map(n=>'<option value="'+n+'">'+n+'s</option>').join('')+'</select></label></div><div class="wall-detail-status" role="status"></div><div class="wall-panel-body"></div>';
+  if(!panel.games.has(g.id)){
+    panel.games.set(g.id,{matchup:g.away.abbr+' at '+g.home.abbr,screen:'score',auto:pref.get('monitor.panelAutoRotate','0')==='1',interval:monInterval()});
   }
-  host.querySelector('[data-wall-panel]').value=detail.panel;
-  const toggle=host.querySelector('[data-wall-rotate]');
-  toggle.setAttribute('aria-pressed',String(leagueWall.autoRotate));
-  toggle.textContent=leagueWall.autoRotate?'Auto-rotate on':'Auto-rotate off';
-  host.querySelector('[data-wall-delay]').value=String(monInterval());
-  host.querySelector('.wall-detail-status').textContent=detail.summary&&detail.error?'Showing the last available game details.':'';
-  const body=host.querySelector('.wall-panel-body'),html=wallPanelContent(detail,g);
-  if(body._markup!==html){
-    const scroll=body.scrollTop;
-    body.innerHTML=html;
-    if(body.dataset.panel===detail.panel)body.scrollTop=scroll;
-    else body.scrollTop=0;
-    body.dataset.panel=detail.panel;body._markup=html;
+  if(!leagueWall.summaries.has(g.id))leagueWall.summaries.set(g.id,{});
+  panel.active=g.id;
+  armWallPanelTimer(panel);
+  return panel;
+}
+function removeWallGame(panel,id){
+  panel.games.delete(id);
+  if(!panel.games.size){closeWallPanel(panel);return;}
+  if(panel.active===id)panel.active=panel.games.keys().next().value;
+  if(panel.games.size<2)panel.rotateGames=false;
+  armWallPanelTimer(panel);
+}
+function armWallPanelTimer(panel){
+  clearTimeout(panel.timer);
+  const view=panel.games.get(panel.active);
+  if(document.hidden||TAB!=='monitor'||(!panel.rotateGames&&!view.auto))return;
+  panel.timer=setTimeout(()=>{
+    // A rotating game gets its next screen on its next appearance.
+    if(view.auto){
+      const screens=wallPanelOptions(panel.lg);
+      view.screen=screens[(screens.findIndex(s=>s.id===view.screen)+1)%screens.length].id;
+    }
+    if(panel.rotateGames){
+      const ids=Array.from(panel.games.keys());
+      panel.active=ids[(ids.indexOf(panel.active)+1)%ids.length];
+    }
+    showWallGame(panel);
+  },view.interval*1000);
+}
+function showWallGame(panel){
+  repaintWallPanel(panel);
+  armWallPanelTimer(panel);
+  if(panel.games.get(panel.active).screen==='inj')injEnsure([panel.lg]).then(()=>repaintWallPanel(panel));
+}
+function wallOptions(select,html,value){
+  if(select._options!==html){select.innerHTML=html;select._options=html;}
+  select.value=value;
+}
+function paintWallDetail(host,panel,game){
+  const nfl=panel.lg==='nfl',multi=panel.games.size>1,view=panel.games.get(game.id);
+  const screens=wallPanelOptions(panel.lg),source=leagueWall.summaries.get(game.id)||{};
+  if(!host.firstChild){
+    const options=screens.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');
+    host.innerHTML='<header><div><small>'+esc(LG[panel.lg].short)+' · '+(nfl?'Game Panel '+panel.id:'Game panels')+'</small><h3></h3><select data-wall-game aria-label="Game" hidden></select></div><button type="button" class="btn sm" data-wall-close>Close</button></header>'+
+      '<div class="wall-game-actions" hidden><label><input type="checkbox" data-wall-cycle> Rotate games</label><button type="button" class="btn sm" data-wall-remove>Remove game</button></div>'+
+      '<label class="wall-picker">'+(nfl?'Screen':'View')+'<select data-wall-panel>'+(nfl?'<option value="auto">Auto-rotate screens</option><optgroup label="Fixed screen">'+options+'</optgroup>':options)+'</select></label>'+
+      '<div class="wall-rotation">'+(nfl?'<span data-wall-current></span>':'<button type="button" data-wall-rotate aria-label="Auto-rotate game panels"></button>')+'<label>Interval <select data-wall-delay aria-label="Seconds per game panel">'+[8,12,20].map(n=>'<option value="'+n+'">'+n+'s</option>').join('')+'</select></label></div><div class="wall-detail-status" role="status"></div><div class="wall-panel-body"></div>';
   }
+  const matchup=g=>g.away.abbr+' at '+g.home.abbr;
+  const title=host.querySelector('h3'),picker=host.querySelector('[data-wall-game]');
+  host.setAttribute('aria-label',nfl?'Game Panel '+panel.id:matchup(game));
+  host.querySelector('[data-wall-close]').setAttribute('aria-label',nfl?'Close Game Panel '+panel.id:'Close '+matchup(game));
+  title.hidden=multi;
+  title.textContent=matchup(game);
+  picker.hidden=!multi;
+  if(multi){
+    const options=Array.from(panel.games.keys(),id=>'<option value="'+esc(id)+'">'+esc(panel.games.get(id).matchup)+'</option>').join('');
+    wallOptions(picker,options,game.id);
+  }
+  host.querySelector('.wall-game-actions').hidden=!multi;
+  host.querySelector('[data-wall-cycle]').checked=panel.rotateGames;
+  host.querySelector('[data-wall-remove]').setAttribute('aria-label','Remove '+matchup(game)+' from this panel');
+  host.querySelector('[data-wall-panel]').value=nfl&&view.auto?'auto':view.screen;
+  const rotation=host.querySelector('.wall-rotation');
+  rotation.hidden=nfl&&!view.auto&&!panel.rotateGames;
+  if(nfl){
+    rotation.querySelector('[data-wall-current]').textContent=view.auto?'Showing '+screens.find(s=>s.id===view.screen).label:'';
+  }else{
+    const toggle=rotation.querySelector('[data-wall-rotate]');
+    toggle.setAttribute('aria-pressed',String(view.auto));
+    toggle.textContent=view.auto?'Auto-rotate on':'Auto-rotate off';
+  }
+  rotation.querySelector('[data-wall-delay]').value=String(view.interval);
+  host.querySelector('.wall-detail-status').textContent=source.summary&&source.error?'Showing the last available game details.':'';
+  const body=host.querySelector('.wall-panel-body'),html=wallPanelContent(view.screen,game,source);
+  const sameView=body.dataset.game===game.id&&body.dataset.screen===view.screen;
+  if(!sameView||body._markup!==html){
+    const scroll=sameView?body.scrollTop:0;
+    body.innerHTML=html;body.scrollTop=scroll;
+    body.dataset.game=game.id;body.dataset.screen=view.screen;body._markup=html;
+  }
+}
+function repaintWallPanel(panel){
+  if(leagueWall.panels.get(panel.id)!==panel||TAB!=='monitor')return;
+  const game=leagueWall.feeds.get(panel.lg)?.games.find(g=>g.id===panel.active);
+  if(game)document.querySelectorAll('.wall-detail[data-panel="'+panel.id+'"]').forEach(host=>paintWallDetail(host,panel,game));
 }
 async function refreshWallDetail(g){
-  const detail=leagueWall.detail;
-  if(!detail||detail.id!==g.id||detail.lg!==g.lg||detail.pending)return;
-  detail.pending=true;
-  try{
-    detail.summary=await summary(g.lg,g.id);detail.error=false;
-  }catch(_){detail.error=true;}
-  finally{detail.pending=false;}
-  if(leagueWall.detail!==detail||TAB!=='monitor')return;
-  repaintSelectedWallPanel(detail);
-}
-function repaintSelectedWallPanel(detail){
-  const game=leagueWall.feeds.get(detail.lg)?.games.find(g=>g.id===detail.id);
-  if(game)document.querySelectorAll('.league-wall').forEach(wall=>paintWallDetail(wall,game));
-}
-function selectWallPanel(panel){
-  const detail=leagueWall.detail;
-  if(!detail)return;
-  detail.panel=panel;
-  armWallPanelTimer();
-  repaintSelectedWallPanel(detail);
-  if(panel==='inj')injEnsure([detail.lg]).then(()=>{if(leagueWall.detail===detail&&TAB==='monitor')repaintSelectedWallPanel(detail);});
+  const source=leagueWall.summaries.get(g.id);
+  if(!source||source.pending)return;
+  source.pending=true;
+  try{source.summary=await summary(g.lg,g.id);source.error=false;}
+  catch(_){source.error=true;}
+  finally{source.pending=false;}
+  if(leagueWall.summaries.get(g.id)!==source)return;
+  for(const panel of leagueWall.panels.values())if(panel.active===g.id)repaintWallPanel(panel);
 }
 function wallStats(g){
   const stats=leagueWall.stats;
@@ -6799,15 +6862,44 @@ function wallCard(g){
     return '<div class="wall-team" style="--team:'+ (team.color||'#506486')+'">'+(team.logo?'<img src="'+esc(team.logo)+'" alt="" loading="lazy">':'<i aria-hidden="true"></i>')+'<span>'+(team.rank?'#'+team.rank+' ':'')+esc(team.name)+'</span><b class="'+(lead?'leading ':'')+(changed?'changed':'')+'"'+(changed?' title="Score changed on the latest refresh"':'')+'>'+(g.state==='pre'?'–':esc(team.score??'–'))+'</b></div>';
   }
   return '<article class="wall-card '+(live?'live':'')+(g.sit?.rz&&live?' red-zone':'')+'" style="--away:'+ (g.away.color||'#457397')+';--home:'+(g.home.color||'#395f87')+'"><div class="wall-status"><strong>'+tag+'</strong><span>'+(detail.toLowerCase()===tag.toLowerCase()?'':esc(detail))+'</span></div>'+side('away')+side('home')+wallGameVisual(g)+(g.leaderLine||'')+
-    ((g.cup||close||g.sit?.rz||g.tv&&g.tv!=='—')?'<div class="wall-info">'+[g.cup,close?'Close game':'',g.sit?.rz&&live?'Red zone':'',g.tv==='—'?'':g.tv].filter(Boolean).map(esc).join(' · ')+'</div>':'')+'<button type="button" class="wall-open" data-wall-open="'+esc(g.id)+'" aria-expanded="'+(leagueWall.detail?.id===g.id)+'">Game panels <span aria-hidden="true">↗</span></button> '+wallStats(g)+'</article>';
+    ((g.cup||close||g.sit?.rz||g.tv&&g.tv!=='—')?'<div class="wall-info">'+[g.cup,close?'Close game':'',g.sit?.rz&&live?'Red zone':'',g.tv==='—'?'':g.tv].filter(Boolean).map(esc).join(' · ')+'</div>':'')+'<button type="button" class="wall-open" data-wall-open="'+esc(g.id)+'" aria-expanded="'+Boolean(leagueWall.panels.get(leagueWall.target)?.games.has(g.id))+'">Game panels <span aria-hidden="true">↗</span></button> '+wallStats(g)+'</article>';
+}
+function paintWallDetails(wall,gamesById){
+  const slots=leagueWall.panels;
+  const target=wall.querySelector('.wall-target');
+  target.hidden=leagueWall.league!=='nfl'||!slots.size;
+  if(!target.hidden){
+    const options=Array.from(slots.keys(),id=>'<option value="'+id+'">Game Panel '+id+'</option>').join('');
+    wallOptions(target.querySelector('select'),options+'<option value="">New panel</option>',leagueWall.target);
+  }
+  const group=wall.querySelector('.wall-details');
+  group.hidden=!slots.size||Boolean(wall.closest('#monboard'))!==MON.on;
+  if(group.hidden){group.replaceChildren();return;}
+  for(const host of Array.from(group.children))if(!slots.has(host.dataset.panel))host.remove();
+  for(const panel of slots.values()){
+    let host=group.querySelector('[data-panel="'+panel.id+'"]');
+    if(!host){
+      host=document.createElement('article');
+      host.className='wall-detail';host.dataset.panel=panel.id;
+      group.append(host);
+    }
+    paintWallDetail(host,panel,gamesById.get(panel.active));
+  }
 }
 function paintLeagueWall(){
   const lg=leagueWall.league;
   if(!lg)return;
   const feed=leagueWall.feeds.get(lg),games=feed?.games||[],live=games.filter(isLive),close=live.filter(g=>g.away.score!=null&&isClose(g));
   const lists={all:games,live,close},shown=lists[leagueWall.filter];
-  const match=shown.find(g=>g.id===leagueWall.detail?.id && g.lg===leagueWall.detail.lg);
-  if(!match)closeWallDetail();
+  const gamesById=new Map((lg==='nfl'?games:shown).map(g=>[g.id,g]));
+  const selected=new Set();
+  for(const panel of leagueWall.panels.values()){
+    for(const id of panel.games.keys()){
+      if(gamesById.has(id))selected.add(id);
+      else removeWallGame(panel,id);
+    }
+  }
+  for(const id of leagueWall.summaries.keys())if(!selected.has(id))leagueWall.summaries.delete(id);
   for(const wall of document.querySelectorAll('.league-wall')){
     wall.querySelector('h2').textContent=LG[lg].name+' scores';
     wall.querySelector('.wall-updated').textContent=feed?.updated?'Updated '+fmtTime(new Date(feed.updated)):'';
@@ -6826,7 +6918,7 @@ function paintLeagueWall(){
     if(focus)Array.from(grid.querySelectorAll(selector)).find(b=>(b.dataset.wallOpen||b.dataset.wallStats)===focus)?.focus({preventScroll:true});
     const table=grid.querySelector('.wall-stats .tscroll');
     if(table && scroll)table.scrollTop=scroll;
-    paintWallDetail(wall,match);
+    paintWallDetails(wall,gamesById);
   }
 }
 async function loadLeagueWall(tok,lg){
@@ -6868,8 +6960,7 @@ async function loadLeagueWall(tok,lg){
   paintLeagueWall();
   const selected=feed.games.find(g=>g.id===leagueWall.stats?.id);
   if(selected)refreshWallStats(selected);
-  const detailGame=feed.games.find(g=>g.id===leagueWall.detail?.id);
-  if(detailGame)refreshWallDetail(detailGame);
+  for(const g of feed.games)if(leagueWall.summaries.has(g.id))refreshWallDetail(g);
   const count=feed.games.filter(isLive).length;
   $('#cnt').textContent=LG[lg].short+' monitor'+(feed.updated?' · '+count+' live':'');
   const wait=count||feed.error?30000:60000;
@@ -6878,10 +6969,22 @@ async function loadLeagueWall(tok,lg){
   if(!document.hidden)RT=setTimeout(()=>{if(TAB==='monitor'&&tok===TOKEN&&!document.hidden)monRefresh();},wait);
 }
 document.addEventListener('change',e=>{
-  if(TAB==='monitor'&&e.target.matches('[data-wall-panel]')){selectWallPanel(e.target.value);return;}
+  if(TAB!=='monitor')return;
+  const t=e.target;
+  if(t.matches('[data-wall-target]')){leagueWall.target=t.value;paintLeagueWall();return;}
+  const panel=leagueWall.panels.get(t.closest('.wall-detail')?.dataset.panel);
+  if(panel){
+    if(t.matches('[data-wall-game]'))panel.active=t.value;
+    else if(t.matches('[data-wall-cycle]'))panel.rotateGames=t.checked;
+    else if(t.matches('[data-wall-panel]')){
+      const view=panel.games.get(panel.active);
+      if(panel.lg==='nfl')view.auto=t.value==='auto';
+      if(t.value!=='auto')view.screen=t.value;
+    }else return;
+    showWallGame(panel);return;
+  }
   if(!e.target.matches('[data-monitor-scope]')||TAB!=='monitor')return;
-  closeWallDetail();
-  document.querySelectorAll('.wall-detail').forEach(el=>{el.hidden=true;el.replaceChildren();delete el.dataset.game;});
+  clearWallDetails();
   leagueWall.stats=null;
   leagueWall.league=LGS.includes(e.target.value)?e.target.value:'';
   pref.set('monitor.league',leagueWall.league);
@@ -6956,7 +7059,7 @@ function monPhoneLandscape(){ try{ return matchMedia('(orientation: landscape) a
 function monIsLandscape(){ try{ return matchMedia('(orientation: landscape)').matches; }catch(_){ return innerWidth>innerHeight; } }
 function desktopMonitor(){return matchMedia('(hover:hover) and (pointer:fine), (min-width:900px)').matches;}
 function monWantBoard(){ if(TAB!=='monitor') return false; if(MON.force) return true; if(MON.hold) return false; return desktopMonitor() || monPhoneLandscape(); }
-function monLeave(){ closeWallDetail();document.querySelectorAll('.wall-detail').forEach(el=>{el.hidden=true;el.replaceChildren();delete el.dataset.game;});MON.force=false; MON.hold=false; MON.on=false; clearTimeout(MON.rot); const b=$('#monboard'); if(b) b.hidden=true; document.documentElement.classList.remove('mon-on'); monReleaseWake(); }
+function monLeave(){ clearWallDetails();MON.force=false; MON.hold=false; MON.on=false; clearTimeout(MON.rot); const b=$('#monboard'); if(b) b.hidden=true; document.documentElement.classList.remove('mon-on'); monReleaseWake(); }
 function monExit(){ MON.force=false; MON.hold=true; monApplyMode(); }
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && TAB==='monitor' && MON.on){e.preventDefault();monExit();$('#monenter')?.focus();}});
 function monAction(v){ if(v==='enter'){ MON.force=true; MON.hold=false; monApplyMode(); } else if(v==='exit') monExit(); else if(v==='next' && MON.on && MON.games.length) monNext(); }
@@ -7505,31 +7608,34 @@ document.addEventListener('click', async ev=>{
   if((v=a('wall-open'))!==null){
     const g=leagueWall.feeds.get(leagueWall.league)?.games.find(game=>game.id===v);
     if(!g)return;
-    leagueWall.stats=null;
-    if(leagueWall.detail?.id!==v){leagueWall.detail={lg:g.lg,id:v,panel:'score'};armWallPanelTimer();}
+    const wall=t.closest('.league-wall'),panel=addWallGame(g);
+    if(g.lg!=='nfl')leagueWall.stats=null;
     paintLeagueWall();
-    const host=t.closest('.league-wall')||document.querySelector(MON.on?'#monstage .league-wall':'#monsetup .league-wall');
+    const host=wall.querySelector('.wall-detail[data-panel="'+panel.id+'"]');
     host?.querySelector('[data-wall-panel]')?.focus({preventScroll:true});
-    host?.querySelector('.wall-detail')?.scrollIntoView({block:'nearest'});
+    host?.scrollIntoView({block:'nearest'});
     refreshWallDetail(g);return;
   }
   if(a('wall-rotate')!==null){
-    leagueWall.autoRotate=!leagueWall.autoRotate;
-    pref.set('monitor.panelAutoRotate',leagueWall.autoRotate?'1':'0');
-    armWallPanelTimer();
-    if(leagueWall.detail)repaintSelectedWallPanel(leagueWall.detail);
-    return;
+    const panel=leagueWall.panels.get(t.closest('.wall-detail').dataset.panel);
+    const view=panel.games.get(panel.active);
+    view.auto=!view.auto;
+    pref.set('monitor.panelAutoRotate',view.auto?'1':'0');
+    showWallGame(panel);return;
   }
-  if(a('wall-close')!==null){
-    const id=leagueWall.detail?.id,wall=t.closest('.league-wall');
-    closeWallDetail();paintLeagueWall();
-    Array.from(wall.querySelectorAll('[data-wall-open]')).find(b=>b.dataset.wallOpen===id)?.focus();
+  if(a('wall-close')!==null||a('wall-remove')!==null){
+    const wall=t.closest('.league-wall'),panel=leagueWall.panels.get(t.closest('.wall-detail').dataset.panel),id=panel.active;
+    if(a('wall-remove')!==null)removeWallGame(panel,id);
+    else closeWallPanel(panel);
+    paintLeagueWall();
+    const opener=wall.querySelector('[data-wall-open="'+CSS.escape(id)+'"]');
+    (opener||wall.querySelector('[data-wall-filter][aria-pressed=true]')).focus();
     return;
   }
   if((v=a('wall-stats'))!==null){
-    closeWallDetail();
     const g=leagueWall.feeds.get(leagueWall.league)?.games.find(game=>game.id===v);
     if(!g)return;
+    if(g.lg!=='nfl')clearWallDetails();
     leagueWall.stats=leagueWall.stats?.id===v?null:{lg:g.lg,id:v,html:'',loaded:false,error:false,pending:false};
     paintLeagueWall();
     if(leagueWall.stats)refreshWallStats(g);
@@ -7656,7 +7762,17 @@ document.addEventListener('change', ev=>{
     }).catch(e=>{msg.textContent=e.message;});return;
   }
   if(t.classList.contains('monpanel')){ monSavePanels(); return; }
-  if(t.name==='monint'||t.hasAttribute('data-wall-delay')){ const n=+t.value; if([8,12,20].includes(n)){ pref.set('monitor.interval', String(n)); document.querySelectorAll('label.btn input[name="monint"]').forEach(el=>{el.checked=+el.value===n;el.parentElement.classList.toggle('pri',el.checked);}); armWallPanelTimer(); if(typeof monArmRotation==='function') monArmRotation(); } return; }
+  if(t.name==='monint'||t.hasAttribute('data-wall-delay')){
+    const n=+t.value;
+    if([8,12,20].includes(n)){
+      pref.set('monitor.interval',String(n));
+      document.querySelectorAll('label.btn input[name="monint"]').forEach(el=>{el.checked=+el.value===n;el.parentElement.classList.toggle('pri',el.checked);});
+      const panel=leagueWall.panels.get(t.closest('.wall-detail')?.dataset.panel);
+      if(panel){panel.games.get(panel.active).interval=n;armWallPanelTimer(panel);}
+      monArmRotation();
+    }
+    return;
+  }
   if(t.closest('#slipform')){
     const nm=t.name||''; syncDraft();
     if(nm==='betType'){ if(DRAFT.betType==='parlay' && DRAFT.legs.length<2) DRAFT.legs.push(blankLeg(DRAFT.legs[0].league)); }
@@ -7730,7 +7846,7 @@ window.addEventListener('hashchange', ()=>{
   const t=parseHash(); if(t && t!==TAB) go(t); else if(t){ render(); }
 });
 document.addEventListener('visibilitychange', ()=>{
-  armWallPanelTimer();
+  for(const panel of leagueWall.panels.values())armWallPanelTimer(panel);
   if(document.hidden){
     if(TAB==='monitor'){ clearTimeout(RT); clearTimeout(MON.rot); MON.rot=null; monWakeSync(); }
     return;
