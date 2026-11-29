@@ -891,6 +891,7 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
 .wall-open{display:inline-flex;align-items:center;gap:4px;margin-top:7px;border:1px solid #567ba3;border-radius:6px;background:#253e59;color:#e5f2ff;font-size:.77rem;font-weight:700;cursor:pointer;padding:5px 7px}
 .wall-open[aria-expanded=true]{background:#c7e3ff;color:#142336}
 .wall-drive{margin-top:8px}.wall-drive small{font-size:.7rem;color:#d5e5f3}.wall-turf{height:9px;position:relative;margin:0 3px;background:repeating-linear-gradient(to right,#e6ffe978 0 1px,transparent 1px 10%),linear-gradient(90deg,#27543c,#36714f);border-radius:3px}
+.wall-mini-field{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch}.wall-mini-field .wall-turf{height:auto;margin:0;border-radius:0}.wall-endzone{padding:2px 4px;font:800 .65rem system-ui;color:white;background:color-mix(in srgb,var(--away) 55%,#142133)}.wall-endzone:last-child{background:color-mix(in srgb,var(--home) 55%,#142133)}.wall-ball{white-space:nowrap;margin-left:4px;font:700 .68rem system-ui;color:#ffdf94}
 .wall-turf i,.wall-turf b{position:absolute;top:0;bottom:0;width:2px;background:#fed776;transform:translateX(-50%)}.wall-turf i{background:white;width:4px;box-shadow:0 0 3px #081221}
 .wall-periods{margin-top:6px;overflow:auto}.league-wall .wall-periods table.ls,#monboard .wall-periods table.ls{display:table;width:100%;margin:0;font:650 .65rem system-ui;color:#ccdaeb}
 .league-wall .wall-periods table.ls :is(th,td),#monboard .wall-periods table.ls :is(th,td){padding:1px 3px;color:inherit;text-align:center;font-size:inherit}
@@ -6690,7 +6691,8 @@ function wallLeader(g,competition){
 function wallGameVisual(g){
   if(isFootball(g.lg)&&isLive(g)){
     const spot=fpSpot(g.sit,g);
-    if(spot)return '<div class="wall-drive"><div class="wall-turf" aria-hidden="true"><i style="left:'+spot.x+'%"></i>'+(spot.ltg==null?'':'<b style="left:'+spot.ltg+'%"></b>')+'</div><small>'+esc([spot.dd,spot.pt&&!spot.dd.includes(spot.pt)?spot.pt:''].filter(Boolean).join(' · ')||'Field position')+'</small></div>';
+    const zone=team=>'<span class="wall-endzone" title="'+esc(team.name+' end zone')+'">'+esc(team.abbr||team.name)+'</span>';
+    if(spot)return '<div class="wall-drive"><div class="wall-mini-field" role="img" aria-label="'+esc(g.away.name+' end zone on the left, '+g.home.name+' end zone on the right')+'">'+zone(g.away)+'<div class="wall-turf" aria-hidden="true"><i style="left:'+spot.x+'%"></i>'+(spot.ltg==null?'':'<b style="left:'+spot.ltg+'%"></b>')+'</div>'+zone(g.home)+'</div><small>'+esc([spot.dd,spot.pt&&!spot.dd.includes(spot.pt)?spot.pt:''].filter(Boolean).join(' · ')||'Field position')+'</small></div>';
   }
   if(g.state!=='pre'&&g.periodLines)return '<div class="wall-periods">'+g.periodLines+'</div>';
   return '';
@@ -6862,7 +6864,9 @@ function wallCard(g){
   function side(which){
     const team=g[which],other=g[which==='away'?'home':'away'];
     const changed=g.changed?.includes(which),lead=g.state!=='pre'&&team.score!=null&&other.score!=null&&team.score>other.score;
-    return '<div class="wall-team" style="--team:'+ (team.color||'#506486')+'">'+(team.logo?'<img src="'+esc(team.logo)+'" alt="" loading="lazy">':'<i aria-hidden="true"></i>')+'<span>'+(team.rank?'#'+team.rank+' ':'')+esc(team.name)+'</span><b class="'+(lead?'leading ':'')+(changed?'changed':'')+'"'+(changed?' title="Score changed on the latest refresh"':'')+'>'+(g.state==='pre'?'–':esc(team.score??'–'))+'</b></div>';
+    const ball=live&&isFootball(g.lg)&&g.sit?.poss===team.id&&g.statusName!=='STATUS_HALFTIME'
+      ?'<span class="wall-ball" title="'+esc(team.name+' has possession')+'"><span aria-hidden="true">🏈</span> Ball</span>':'';
+    return '<div class="wall-team" style="--team:'+ (team.color||'#506486')+'">'+(team.logo?'<img src="'+esc(team.logo)+'" alt="" loading="lazy">':'<i aria-hidden="true"></i>')+'<span>'+(team.rank?'#'+team.rank+' ':'')+esc(team.name)+ball+'</span><b class="'+(lead?'leading ':'')+(changed?'changed':'')+'"'+(changed?' title="Score changed on the latest refresh"':'')+'>'+(g.state==='pre'?'–':esc(team.score??'–'))+'</b></div>';
   }
   return '<article class="wall-card '+(live?'live':'')+(g.sit?.rz&&live?' red-zone':'')+'" style="--away:'+ (g.away.color||'#457397')+';--home:'+(g.home.color||'#395f87')+'"><div class="wall-status"><strong>'+tag+'</strong><span>'+(detail.toLowerCase()===tag.toLowerCase()?'':esc(detail))+'</span></div>'+side('away')+side('home')+wallGameVisual(g)+(g.leaderLine||'')+
     ((g.cup||close||g.sit?.rz||g.tv&&g.tv!=='—')?'<div class="wall-info">'+[g.cup,close?'Close game':'',g.sit?.rz&&live?'Red zone':'',g.tv==='—'?'':g.tv].filter(Boolean).map(esc).join(' · ')+'</div>':'')+'<button type="button" class="wall-open" data-wall-open="'+esc(g.id)+'" aria-expanded="'+Boolean(leagueWall.panels.get(leagueWall.target)?.games.has(g.id))+'">Game panels <span aria-hidden="true">↗</span></button> '+wallStats(g)+'</article>';

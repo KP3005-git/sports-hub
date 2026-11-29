@@ -29,6 +29,7 @@ for(const phone of [false,true]){
     page.on('pageerror',error=>errors.push(error.message));
     const games=[matchup('101','IND','HOU','in'),matchup('102','CHI','GB','pre')];
     const side=games[0].competitions[0].competitors;
+    games[0].competitions[0].situation={possession:side[0].team.id,possessionText:'IND 25'};
     const leader=(name,player,value)=>({name,leaders:[{athlete:{shortName:player},value}]});
     side[0].leaders=[leader('passingYards','A. Quarterback',168),leader('rushingYards','A. Runner',44)];
     side[1].leaders=[leader('rushingYards','B. Runner',91),leader('receivingYards','B. Receiver',67)];
@@ -54,6 +55,9 @@ for(const phone of [false,true]){
     const target=()=>wall.getByRole('combobox',{name:'Add games to'});
     const rows=wall.locator('.wall-card').filter({has:page.locator('[data-wall-open="101"]')}).locator('.wall-leader');
     await rows.first().waitFor();
+    const card=()=>wall.locator('.wall-card').filter({has:page.locator('[data-wall-open="101"]')});
+    assert.match(await card().locator('.wall-team').filter({has:page.locator('.wall-ball')}).innerText(),/IND/);
+    assert.deepEqual(await card().locator('.wall-endzone').allTextContents(),['IND','HOU']);
     assert.deepEqual(await rows.locator('span').allTextContents(),['A. Quarterback','B. Runner','B. Receiver']);
     assert.deepEqual(await rows.locator('b').allTextContents(),['168 pass yds','91 rush yds','67 rec yds']);
     await open('101').click();
@@ -98,8 +102,10 @@ for(const phone of [false,true]){
     assert.equal(await game(1).inputValue(),'102');
     games[1].competitions[0].status.type.state='in';
     games[1].competitions[0].competitors[0].score='24';
+    games[0].competitions[0].situation.possession=side[1].team.id;
     await page.clock.fastForward(31000);
     await panel(1).locator('.monpts').filter({hasText:/^24$/}).waitFor();
+    assert.match(await card().locator('.wall-team').filter({has:page.locator('.wall-ball')}).innerText(),/HOU/);
 
     if(phone)await page.locator('#monenter').click();
     else await page.locator('#monboard [data-mon="exit"]').click();
