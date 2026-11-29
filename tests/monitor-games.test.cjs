@@ -56,6 +56,7 @@ for(const phone of [false,true]){
     const rows=wall.locator('.wall-card').filter({has:page.locator('[data-wall-open="101"]')}).locator('.wall-leader');
     await rows.first().waitFor();
     const card=()=>wall.locator('.wall-card').filter({has:page.locator('[data-wall-open="101"]')});
+    assert.equal(await card().getByRole('img',{name:'Has possession'}).innerText(),'🏈');
     assert.match(await card().locator('.wall-team').filter({has:page.locator('.wall-ball')}).innerText(),/IND/);
     assert.deepEqual(await card().locator('.wall-endzone').allTextContents(),['IND','HOU']);
     assert.deepEqual(await rows.locator('span').allTextContents(),['A. Quarterback','B. Runner','B. Receiver']);
