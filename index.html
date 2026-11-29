@@ -6865,7 +6865,7 @@ function wallCard(g){
     const team=g[which],other=g[which==='away'?'home':'away'];
     const changed=g.changed?.includes(which),lead=g.state!=='pre'&&team.score!=null&&other.score!=null&&team.score>other.score;
     const ball=live&&isFootball(g.lg)&&g.sit?.poss===team.id&&g.statusName!=='STATUS_HALFTIME'
-      ?'<span class="wall-ball" title="'+esc(team.name+' has possession')+'"><span aria-hidden="true">🏈</span> Ball</span>':'';
+      ?'<span class="wall-ball" role="img" aria-label="Has possession" title="'+esc(team.name+' has possession')+'">🏈</span>':'';
     return '<div class="wall-team" style="--team:'+ (team.color||'#506486')+'">'+(team.logo?'<img src="'+esc(team.logo)+'" alt="" loading="lazy">':'<i aria-hidden="true"></i>')+'<span>'+(team.rank?'#'+team.rank+' ':'')+esc(team.name)+ball+'</span><b class="'+(lead?'leading ':'')+(changed?'changed':'')+'"'+(changed?' title="Score changed on the latest refresh"':'')+'>'+(g.state==='pre'?'–':esc(team.score??'–'))+'</b></div>';
   }
   return '<article class="wall-card '+(live?'live':'')+(g.sit?.rz&&live?' red-zone':'')+'" style="--away:'+ (g.away.color||'#457397')+';--home:'+(g.home.color||'#395f87')+'"><div class="wall-status"><strong>'+tag+'</strong><span>'+(detail.toLowerCase()===tag.toLowerCase()?'':esc(detail))+'</span></div>'+side('away')+side('home')+wallGameVisual(g)+(g.leaderLine||'')+
