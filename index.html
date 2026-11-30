@@ -1085,6 +1085,7 @@ html:not([data-score-size="auto"]) .monscore{grid-template-columns:minmax(0,1fr)
     <button data-tab="injuries" title="Injuries" aria-label="Injuries"><span class="ico" aria-hidden="true">🩹</span><span class="tablbl">Injuries</span></button>
     <button data-tab="bets" title="Bets" aria-label="Bets"><span class="ico" aria-hidden="true">🎟️</span><span class="tablbl">Bets</span></button>
     <button data-tab="blitz" title="Picks Desk" aria-label="Picks Desk"><span class="ico" aria-hidden="true">🎯</span><span class="tablbl">Picks Desk</span></button>
+    <button data-tab="social" title="Social Picks" aria-label="Social Picks"><span class="ico" aria-hidden="true">◎</span><span class="tablbl">Social Picks</span></button>
     <button data-tab="settings" title="Settings" aria-label="Settings"><span class="ico" aria-hidden="true">⚙️</span><span class="tablbl">Settings</span></button>
     <button type="button" class="morebtn" id="navmore" data-navmore="1" aria-expanded="false" title="More" aria-label="More"><span class="ico" aria-hidden="true">•••</span><span class="tablbl">More</span></button>
   </nav>
@@ -1109,6 +1110,7 @@ html:not([data-score-size="auto"]) .monscore{grid-template-columns:minmax(0,1fr)
 </div>
 </div>
 <input type="file" id="filein" accept=".json,application/json" class="hide">
+<script src="./social-picks.js"></script>
 <script>
 /* =====================================================================
    SPORTS HUB (sports-hub.html) — single-file, runs from file:// or any static http server.
@@ -1865,7 +1867,7 @@ function parseHash(){
   const h=decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
   if(!h.length) return null;
   if(h[0]==='records') h[0]='blitz';   // #records = Pick records (internal id stays 'blitz' so old links keep working)
-  const tabs=['mine','bets','blitz','settings','fantasy','highlights','monitor','injuries','ladders',...LGS];
+  const tabs=['mine','bets','blitz','social','settings','fantasy','highlights','monitor','injuries','ladders',...LGS];
   if(tabs.includes(h[0])){ if(h[1]&&FILTERS[h[1]]&&LGS.includes(h[0])) pref.set('filter.'+h[0],h[1]); return h[0]; }
   if(FILTERS[h[0]]){ const lg=pref.get('lastLeague','cfb'); pref.set('filter.'+lg,h[0]); return lg; }   // Blitz-style #live
   return null;
@@ -1878,7 +1880,7 @@ function go(tab){
   if(tab!=='monitor' && typeof monLeave==='function') monLeave();
   comparePick=null; TAB=tab; pref.set('tab',tab); if(LGS.includes(tab)) pref.set('lastLeague',tab);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  const pn=document.getElementById('pagename'); if(pn) pn.textContent=({mine:'My Teams',cfb:'College Football',cbb:"Men's Basketball",nfl:'NFL',nba:'NBA',ladders:'Ladders',fantasy:'Fantasy',highlights:'Highlights',monitor:'Monitor',injuries:'Injuries',bets:'Bets',blitz:'Picks Desk',settings:'Settings'})[tab]||'Sports Hub';
+  const pn=document.getElementById('pagename'); if(pn) pn.textContent=({mine:'My Teams',cfb:'College Football',cbb:"Men's Basketball",nfl:'NFL',nba:'NBA',ladders:'Ladders',fantasy:'Fantasy',highlights:'Highlights',monitor:'Monitor',injuries:'Injuries',bets:'Bets',blitz:'Picks Desk',social:'Social Picks',settings:'Settings'})[tab]||'Sports Hub';
   document.documentElement.classList.remove('navmore');
   const mb=document.getElementById('navmore'); if(mb) mb.setAttribute('aria-expanded','false');
   if(REORDER) setReorder(false);
@@ -1895,6 +1897,14 @@ async function render(){
     else if(TAB==='mine') await renderMine(tok,view);
     else if(TAB==='bets') await renderBets(tok,view);
     else if(TAB==='blitz') await renderBlitzRecord(tok,view);
+    else if(TAB==='social') {
+      view.innerHTML='<h1>Social Picks</h1><p>Loading community picks…</p>';
+      let rows=[];
+      try { if(sheetId()) rows=await gvizSheet(sheetId(),'Social Picks'); } catch {}
+      if(tok!==TOKEN) return;
+      view.innerHTML=SocialPicks.render(rows,esc);
+      setRefresh([], null);
+    }
     else if(TAB==='settings') { renderSettings(view); setRefresh([], null); }
     else if(TAB==='fantasy') await renderFantasy(tok,view);
     else if(TAB==='highlights') await renderHighlights(tok,view);
