@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Set Chromium path
+        run: echo "CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")" >> "$GITHUB_ENV"
+      - run: npm test
+        env:
+          PHONE_SHOTS: docs/screenshots/phone-390
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-390
+          path: docs/screenshots/phone-390/
+          if-no-files-found: error
