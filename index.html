@@ -350,6 +350,16 @@ table.gl th{font-size:10px;letter-spacing:.4px;color:var(--mut);font-weight:800;
 table.gl td:first-child,table.gl th:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:92px}
 table.gl th:first-child{z-index:3}
 table.gl tbody tr:nth-child(even) td{background:var(--card)}
+hub-table-scroll{display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate;--stats-sticky:#0c1220;--stats-sticky-alt:#10182a;--stats-shadow:3px 0 5px -2px #0009}
+hub-table-scroll> :is(.glscroll,.pscroll){grid-area:1/1;scrollbar-color:#71809b #1c2639}
+hub-table-scroll> :is(.glscroll,.pscroll)::-webkit-scrollbar{width:7px;height:7px}
+hub-table-scroll> :is(.glscroll,.pscroll)::-webkit-scrollbar-track{background:#1c2639}
+hub-table-scroll> :is(.glscroll,.pscroll)::-webkit-scrollbar-thumb{background:#71809b;border-radius:8px}
+hub-table-scroll.more-right::after{content:"";grid-area:1/1;justify-self:end;width:18px;margin:1px 1px 1px 0;border-radius:0 7px 7px 0;background:linear-gradient(90deg,transparent,#0c1220db);pointer-events:none;z-index:4}
+.table-scroll-track{position:relative;height:6px;margin:5px 1px 2px;background:#1c2639;border-radius:8px}
+.table-scroll-track span{position:absolute;top:0;bottom:0;background:#71809b;border-radius:inherit}
+table.gl tr>:first-child{background:var(--stats-sticky);box-shadow:var(--stats-shadow)}
+table.gl tbody tr:nth-child(even) td:first-child{background:var(--stats-sticky-alt)}
 .glwhen{display:flex;flex-direction:column;line-height:1.2;font-weight:700}
 .glwhen span{font-weight:600}
 .glw{color:var(--green);font-weight:800}.gll{color:var(--red);font-weight:800}
@@ -389,10 +399,11 @@ table.ls{border-collapse:collapse;margin:6px 0 10px;font-size:13px}table.ls th,t
 table.ptbl{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;white-space:nowrap}
 table.ptbl th,table.ptbl td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 table.ptbl th{color:var(--mut);font-weight:800;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--navy)}table.ptbl th:hover{color:var(--gold2)}table.ptbl th.srt{color:var(--gold2)}
-table.ptbl th:first-child,table.ptbl td:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--card);max-width:170px;overflow:hidden;text-overflow:ellipsis}
-table.ptbl th:first-child{background:var(--navy);z-index:2}
+table.ptbl th:first-child,table.ptbl td:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--stats-sticky-alt);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+table.ptbl th:first-child{background:var(--stats-sticky);z-index:2}
 table.ptbl tr.prow{cursor:pointer}table.ptbl tr.prow:hover td{background:var(--row-wash)}table.ptbl tr.prow:hover td:first-child{background:var(--row-hover)}
-table.ptbl tr.ff td:first-child,table.ptbl tr.favp td:first-child{box-shadow:inset 3px 0 0 var(--gold)}table.ptbl tr.ff td,table.ptbl tr.favp td{color:var(--gold2)}
+table.ptbl tr>:first-child:not([colspan]){box-shadow:var(--stats-shadow)}
+table.ptbl tr.ff td:first-child,table.ptbl tr.favp td:first-child{box-shadow:inset 3px 0 0 var(--gold),var(--stats-shadow)}table.ptbl tr.ff td,table.ptbl tr.favp td{color:var(--gold2)}
 table.ptbl tr.ptot td{font-weight:800;color:var(--txt);border-bottom:0}table.ptbl tr.psep td{color:var(--mut);font-size:10.5px;letter-spacing:1px;text-transform:uppercase;text-align:left;padding-top:6px;background:var(--navy)}
 table.ptbl .jn{color:var(--mut);font-size:11px;margin-right:4px}table.ptbl .ffp{color:var(--gold2);font-weight:900;margin-left:4px}
 table.ptbl tr.pplays td{white-space:normal;text-align:left;background:var(--navy);position:static}.pplist{max-height:220px;overflow:auto;font-size:12px}.pplist div{padding:2px 0;border-top:1px dashed var(--hair)}.pplist .pclk{display:inline-block;min-width:80px}
@@ -2683,6 +2694,34 @@ function gdField(d, lg, g, groups){
 // Source: summary.boxscore.players[] → per team, statistics[] groups {name, text, labels, athletes[{athlete, stats, starter, didNotPlay, reason}], totals}.
 // Football: one table per ESPN category, in ESPN's order and with ESPN's labels. Basketball: one table per team, starters then bench, totals row; DNP collapsed.
 // Fantasy ⭐ points reuse playerPoints()/dstPoints(); favorite players (e.g. LeBron, id 1966) get 👑.
+customElements.define('hub-table-scroll', class extends HTMLElement {
+  connectedCallback(){
+    const port = this.firstElementChild;
+    port.addEventListener('scroll', this.updateIndicator, {passive:true});
+    this.resizeObserver = new ResizeObserver(() => this.updateIndicator());
+    this.resizeObserver.observe(port);
+    this.resizeObserver.observe(port.firstElementChild);
+    this.updateIndicator();
+  }
+  disconnectedCallback(){
+    this.firstElementChild.removeEventListener('scroll', this.updateIndicator);
+    this.resizeObserver.disconnect();
+  }
+  updateIndicator = () => {
+    const [port, track] = this.children;
+    const {clientWidth, scrollWidth, scrollLeft} = port;
+    const max = scrollWidth - clientWidth;
+    const overflowing = clientWidth > 0 && max > 0;
+    const left = Math.max(0, Math.min(scrollLeft, max));
+    track.hidden = !overflowing;
+    this.classList.toggle('more-right', overflowing && max - left > 0.5);
+    if(!overflowing) return;
+    const thumb = track.firstElementChild;
+    thumb.style.width = (100 * clientWidth / scrollWidth) + '%';
+    thumb.style.left = (100 * left / scrollWidth) + '%';
+  };
+});
+const tableScrollTrack = '<div class="table-scroll-track" aria-hidden="true" hidden><span></span></div>';
 const GDP = { sort:{}, open:{} };   // per game: sort[gameId][tableKey]={c,dir}; open[gameId]=Set(athleteId)
 const pNum = v=>{ const m=/^[+-]?\d+(\.\d+)?/.exec(String(v??'').trim()); return m?parseFloat(m[0]):-Infinity; };
 function pTeams(d){ return ((d.boxscore||{}).players||[]).filter(t=>t&&t.team); }
@@ -2708,7 +2747,7 @@ function pTable(tkey, labels, rows, totals, gid, sepAt){ // rows: [{ath, stats, 
     const sep = !st && sepAt!=null && r.i===sepAt ? `<tr class="psep"><td colspan="${n}">Bench</td></tr>` : (!st && sepAt!=null && k===0 && sepAt>0 ? `<tr class="psep"><td colspan="${n}">Starters</td></tr>` : '');
     return `${sep}<tr class="prow ${r.cls||''}" data-pexp="${esc(tkey+'|'+id)}" data-aid="${esc(id)}" title="Click to show this player's plays"><td>${r.ath.jersey?`<span class="jn">#${esc(r.ath.jersey)}</span>`:''}${esc(r.ath.shortName||r.ath.displayName||'')}${r.tag||''}</td>${labels.map((_,i)=>`<td>${esc(r.stats[i]??'')}</td>`).join('')}</tr>${isOpen?`<tr class="pplays"><td colspan="${n}">${r.extra||''}</td></tr>`:''}`; }).join('');
   const tot = totals && totals.some(x=>x!==''&&x!=null) ? `<tr class="ptot"><td>Team</td>${labels.map((_,i)=>`<td>${esc(totals[i]??'')}</td>`).join('')}</tr>` : '';
-  return `<div class="pscroll" data-psk="${esc(tkey)}"><table class="ptbl">${th}${body}${tot}</table></div>`;
+  return `<hub-table-scroll><div class="pscroll" data-psk="${esc(tkey)}" tabindex="0" role="region" aria-label="Player box score"><table class="ptbl">${th}${body}${tot}</table></div>${tableScrollTrack}</hub-table-scroll>`;
 }
 function gdPlayersHTML(d, lg, g, groups){
   const head = `<h3 class="gdh">👥 Players</h3>`;
@@ -6626,7 +6665,7 @@ function paintPlayerLog(p, d, season){
   };
   const body=rows.map(r=>`<tr><td>${when(r.meta)}</td><td>${res(r.meta)}</td>${cols.map(c=>`<td>${esc(glCell(r.stats,c))}</td>`).join('')}</tr>`).join('');
   const foot=(label, stat, cls)=>stat?`<tr class="${cls}"><td>${esc(label)}</td><td></td>${cols.map(c=>`<td>${esc(glCell(stat.stats,c))}</td>`).join('')}</tr>`:'';
-  $('#rosterbody').innerHTML=head+picks+glChartSVG(rows, chartSpec)+`<div class="glscroll" id="plog"><table class="gl"><thead><tr><th>Date</th><th>Result</th>${cols.map(c=>`<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot('Totals', sum.total, 'glsum')}${foot('Averages', sum.avg, 'glavg')}</tfoot></table></div><p class="note">Game log from ESPN. ${link}</p>`;
+  $('#rosterbody').innerHTML=head+picks+glChartSVG(rows, chartSpec)+`<hub-table-scroll><div class="glscroll" id="plog" tabindex="0" role="region" aria-label="Player game log"><table class="gl"><thead><tr><th>Date</th><th>Result</th>${cols.map(c=>`<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot('Totals', sum.total, 'glsum')}${foot('Averages', sum.avg, 'glavg')}</tfoot></table></div>${tableScrollTrack}</hub-table-scroll><p class="note">Game log from ESPN. ${link}</p>`;
 }
 async function openPlayerLog(id, season){
   if(!RST||!LG[RST.lg]) return;
