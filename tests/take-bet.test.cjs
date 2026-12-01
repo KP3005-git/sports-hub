@@ -6,6 +6,7 @@ const {chromium} = require('playwright');
 const {mockBetLog,headers,sheetId,eventId,recId,date,leg,rec} = require('./bet-log-fixture.cjs');
 
 const html=readFileSync(join(__dirname,'../index.html'),'utf8');
+const socialScript=readFileSync(join(__dirname,'../social-picks.js'),'utf8');
 const app='https://sports-hub.test/', endpoint=['https://script.google.com','macros/s','mock','exec'].join('/');
 const event={id:eventId,date:date+'T23:30:00Z',competitions:[{
   date:date+'T23:30:00Z',status:{type:{state:'pre',shortDetail:'Scheduled'}},
@@ -17,7 +18,7 @@ let browser;
 before(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});});
 after(async()=>{await browser?.close();});
 
-async function fixture(t,{phone=false,unit=null,placed=[],mode='ok',pick=rec}={}){
+async function fixture(t,{phone=false,unit=null,placed=[],mode='ok',pick=rec,socialRows=[],socialMode='ok'}={}){
   const log=mockBetLog(), writes=[], bad=[], errors=[];
   const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1366,height:900},
     isMobile:phone,hasTouch:phone,timezoneId:'America/Indiana/Indianapolis',serviceWorkers:'block'});
@@ -30,7 +31,7 @@ async function fixture(t,{phone=false,unit=null,placed=[],mode='ok',pick=rec}={}
     if(!localStorage.getItem('sportsHub.data.v1')) localStorage.setItem('sportsHub.data.v1',
       JSON.stringify({settings:{sheetId,unitSize:unit},placedBets:placed,recommendations:[]}));
   },{sheetId,unit,placed});
-  const state={mode};
+  const state={mode,socialRequests:0};
   await context.route('**/*',async route=>{
     const req=route.request(), url=new URL(req.url());
     if(req.method()==='POST' && url.href===endpoint){
@@ -44,11 +45,20 @@ async function fixture(t,{phone=false,unit=null,placed=[],mode='ok',pick=rec}={}
     }
     if(req.method()!=='GET'){bad.push(req.method()+' '+url.host);return route.abort();}
     if(url.origin===new URL(app).origin && url.pathname==='/') return route.fulfill({contentType:'text/html',body:html});
+    if(url.origin===new URL(app).origin && url.pathname==='/social-picks.js') return route.fulfill({contentType:'application/javascript',body:socialScript});
     if(url.hostname==='docs.google.com'){
       assert.equal(url.pathname,'/spreadsheets/d/'+sheetId+'/gviz/tq');
-      const table=url.searchParams.get('sheet'), cols=table==='Placed'?headers:Object.keys(pick);
-      const data=table==='Placed'?log.rows:[pick];
+      const table=url.searchParams.get('sheet');
       const cb=url.searchParams.get('tqx').split('responseHandler:')[1];
+      const social=table==='Social Picks';
+      if(social){
+        state.socialRequests++;
+        if(socialMode==='offline') return route.abort();
+        if(socialMode==='missing') return route.fulfill({contentType:'application/javascript',
+          body:cb+'({"status":"error","errors":[{"message":"Unknown sheet"}]});'});
+      }
+      const cols=social?[...new Set(socialRows.flatMap(Object.keys))]:table==='Placed'?headers:Object.keys(pick);
+      const data=social?socialRows:table==='Placed'?log.rows:[pick];
       const payload={status:'ok',table:{cols:cols.map(label=>({label,type:'string'})),
         rows:data.map(row=>({c:cols.map(c=>({v:row[c]??null}))}))}};
       return route.fulfill({contentType:'application/javascript',body:cb+'('+JSON.stringify(payload)+');'});
@@ -177,3 +187,50 @@ test('boosted parlay preserves leg metadata, blank odds note and ungraded fields
   assert.deepEqual(saved,{...prop,market:'prop',propType:'player_points'});
   for(const col of ['odds_verified_at','closing_odds','result_override','graded_at']) assert.equal(row[col],'');
 });
+
+test('game details shows only matching Social picks with safe source chips', async t=>{
+  const cases=[
+    [Number(eventId),'http://example.test/report','Numeric match'],
+    [eventId,'https://example.test/report','String match'],
+    [eventId,'javascript:alert(1)','<b>Unsafe scheme</b>'],
+    [eventId,'ftp://example.test/report','Other scheme'],
+    [eventId,'invalid URL','Invalid link'],
+    [eventId,undefined,'Missing link'],
+    ['999','https://example.test/report','Other game'],
+    ['  ',undefined,'Blank ID'],
+    [undefined,undefined,'Missing ID']
+  ];
+  const socialRows=cases.map(([eventId,source_url,selectionName],i)=>({
+    selectionName, source_url, eventId, id:'court-social-2026-11-27-'+i,
+    game:'Indiana Pacers at Cleveland Cavaliers', line:2.5, odds:-110,
+    source_platform:'<i>Social source</i>', source_name:'Fixture',
+    why_chosen:'<em>Reason</em>', court_take:'<strong>Take</strong>',
+    result:i===1?'won':''
+  }));
+  const {page,openGame,writes}=await fixture(t,{phone:true,socialRows});
+  await openGame();
+  const section=page.getByRole('region',{name:'Social',exact:true});
+  const cards=section.locator('article');
+  await cards.nth(5).waitFor();
+  assert.equal(await cards.count(),6);
+  assert.deepEqual(await cards.locator('h4').allTextContents(),cases.slice(0,6).map(row=>row[2]));
+  assert.deepEqual(await section.locator('a').evaluateAll(links=>links.map(a=>[a.href,a.target,a.rel])),
+    cases.slice(0,2).map(row=>[row[1],'_blank','noopener noreferrer']));
+  const unsafe=cards.nth(2);
+  assert.match(await unsafe.textContent(),/CourtPending.*2\.5.*-110.*<i>Social source<\/i>.*<em>Reason<\/em>.*<strong>Take<\/strong>/);
+  assert.equal(await unsafe.locator('a, h4 b, i, em, strong').count(),0);
+  assert.match(await cards.nth(1).textContent(),/won/);
+  assert.deepEqual(writes,[]);
+});
+
+for(const socialMode of ['missing','offline','ok']){
+  test('game details hides Social for '+{missing:'a missing tab',offline:'a failed fetch',ok:'no matches'}[socialMode],async t=>{
+    const socialRows=[{id:'court-social-2026-11-27-1',selectionName:'Other game',eventId:'999'}];
+    const {page,openGame,state}=await fixture(t,{socialMode,socialRows});
+    await openGame();
+    assert.equal(state.socialRequests,1);
+    await page.waitForFunction(()=>!Array.from(document.scripts).some(s=>s.src.includes('sheet=Social%20Picks')));
+    assert.equal(await page.locator('#gdsocial section').count(),0);
+    assert.equal(await page.locator('#gdpicks').isVisible(),true);
+  });
+}
