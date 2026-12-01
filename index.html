@@ -362,6 +362,12 @@ table.gl tr.glavg td{color:var(--mut);font-weight:700}
 table.ls{border-collapse:collapse;margin:6px 0 10px;font-size:13px}table.ls th,table.ls td{padding:3px 9px;text-align:center;border-bottom:1px solid var(--line)}table.ls td:first-child{text-align:left;font-weight:800}
 .g[data-ev]{cursor:default}.g[data-ev] .teams,.g[data-ev]{user-select:none;-webkit-user-select:none}
 .gdh{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold2);margin:16px 0 6px}
+.gd-social{margin-top:16px;overflow-wrap:anywhere}
+.gd-social > h3{margin:0 0 6px}
+.gd-social > h3 .badge{background:#35254e;color:#eadbff;letter-spacing:0;font-size:12px}
+.gd-social .panel{margin:0 0 8px}
+.gd-social .panel .badge{background:var(--chip);border:1px solid var(--line);white-space:normal;max-width:100%;letter-spacing:0}
+.gd-social .panel h4,.gd-social .panel p{margin:6px 0}
 .gdsit{display:flex;flex-wrap:wrap;gap:8px 18px;background:var(--card);border:1px solid var(--ok);border-radius:10px;padding:8px 12px;margin:6px 0 8px}
 .gdsit>div{display:flex;flex-direction:column}.gdsit .lp{flex:1 1 100%;font-size:13px}
 .wpbar{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:11px;font-weight:800}.wpbar>div{display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden}
@@ -2785,6 +2791,13 @@ function gdWeather(d, lg, g){
   const label=g.state==='pre'?'Stadium forecast':'Stadium weather';
   return '<div class="gdweather"><strong>'+label+'</strong> '+(parts.length?parts.map(esc).join(' · '):'Unavailable')+'</div>';
 }
+async function loadGameSocial(host, gameId){
+  try{
+    if(gameId==null || String(gameId).trim()==='' || !sheetId()) return;
+    const rows=await gvizSheet(sheetId(),'Social Picks');
+    if(host.isConnected) host.innerHTML=SocialPicks.renderGame(rows,gameId,esc);
+  }catch{}
+}
 async function openGame(lg, id, opts={}){
   if(!LG[lg]||!id) return;
   id=String(id);
@@ -2814,7 +2827,7 @@ async function openGame(lg, id, opts={}){
     const openKeys = pbpEl ? new Set([...pbpEl.querySelectorAll('details[open]')].map(x=>x.dataset.gk)) : null;
     const firstKey = pbpEl ? (pbpEl.querySelector('details')||{dataset:{}}).dataset.gk : null;
     if(openKeys && groups[0] && groups[0].key!==firstKey) openKeys.add(groups[0].key);   // a new drive/period started: open it
-    const oldField = $('#gdfield'), oldPl = $('#gdplayers'), plScroll = oldPl ? new Map([...oldPl.querySelectorAll('.pscroll')].map(x=>[x.dataset.psk, x.scrollLeft])) : null;
+    const oldSocial = $('#gdsocial'), oldField = $('#gdfield'), oldPl = $('#gdplayers'), plScroll = oldPl ? new Map([...oldPl.querySelectorAll('.pscroll')].map(x=>[x.dataset.psk, x.scrollLeft])) : null;
     me.last = {d, lg, g, groups};
     injAddSummary(lg, d);
     const playersHTML = gdPlayersHTML(d, lg, g, groups), restoreTakeFocus=takeFocus();
@@ -2829,12 +2842,15 @@ async function openGame(lg, id, opts={}){
       <div class="toolrow">${g.state!=='post'?`<button class="addslip" data-addslip="${esc(g.id)}" data-lg="${lg}">+ slip</button>`:''}${espnLink?`<a class="btn sm" href="${esc(espnLink)}" target="_blank" rel="noopener noreferrer">Open on ESPN ↗</a>`:''}</div>
       <div id="gdladder">${ladderSectionHTML(g)}</div>
       <div id="gdpicks">${gdPicksHTML(g, d)}</div>
+      <div id="gdsocial"></div>
       <div id="gdinj">${gdInjHTML(d, lg, g)}</div>
       ${gdWinProb(d, g)}
       <div class="gdcols"><div>${gdLeaders(d, g)}</div><div>${gdTeamStats(d, g)}</div></div>
       <div id="gdplayers">${playersHTML}</div>
       ${gdPBP(groups, lg, g, openKeys)}
       <h3 class="gdh">🎬 Highlights</h3>${vids.length?`<div class="hlgrid">${vids.map(x=>hlCardHTML(x,{noDetail:true})).join('')}</div>`:`<div class="empty">No video available${g.state==='pre'?' yet — ESPN posts clips during and after the game':''}.</div>`}`;
+    if(oldSocial) $('#gdsocial').replaceWith(oldSocial);
+    else loadGameSocial($('#gdsocial'),g.id);
     { const nf=$('#gdfield'); if(oldField && nf && oldField.dataset.k===nf.dataset.k) nf.replaceWith(oldField); }
     { const np=$('#gdplayers'); if(np){ np.dataset.h=strHash(playersHTML);
         let el=np; if(oldPl && oldPl.dataset.h===np.dataset.h){ np.replaceWith(oldPl); el=oldPl; }   // unchanged box score: keep the node (no flicker)

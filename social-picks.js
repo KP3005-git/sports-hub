@@ -13,7 +13,7 @@ const SocialPicks = (() => {
         if (['https:', 'http:'].includes(url.protocol)) href = url.href;
       } catch {}
       picks.set(id, {date: text('date') || match[2], analyst: match[1].toLowerCase() === 'court' ? 'Court' : 'BLITZ',
-        selection, result, game:text('game'), market:text('market'), line:text('line'), odds:text('odds'),
+        selection, result, eventId:text('eventid') || text('eventId'), game:text('game'), market:text('market'), line:text('line'), odds:text('odds'),
         platform:text('source_platform'), source:text('source_name'), href, claim:text('source_claim'),
         why:text('why_chosen'), take:text('analyst_take') || text('court_take')});
     }
@@ -25,6 +25,27 @@ const SocialPicks = (() => {
     for (const pick of picks) if (pick.result) counts[pick.result]++;
     const decisions = counts.won + counts.lost;
     return {...counts, pct: decisions ? Math.round(100 * counts.won / decisions) + '%' : '—'};
+  }
+
+  function card(p, esc, details = false) {
+    const source = esc([p.platform,p.source].filter(Boolean).join(' · ') || 'Source');
+    const link = p.href ? '<a class="badge" href="' + esc(p.href) + '" target="_blank" rel="noopener noreferrer">' + source + ' ↗</a>' : details ? '<span class="badge">' + source + '</span>' : source;
+    const quote = (label, value) => value ? '<p><b>' + label + '</b> ' + esc(value) + '</p>' : '';
+    const odds = Number(p.odds) > 0 ? '+' + Number(p.odds) : p.odds;
+    const heading = details ? 'h4' : 'h3';
+    return '<article class="panel"><div class="ptop"><b>' + esc(p.analyst) + '</b><span class="badge">' +
+      esc(p.result || 'Pending') + '</span></div><' + heading + '>' + esc(p.selection) + '</' + heading + '><p>' +
+      (details ? [p.market,p.line,odds] : [p.date,p.game,p.market,p.line,odds]).filter(Boolean).map(esc).join(' · ') + '</p>' + link +
+      (details ? '' : quote('Source claim',p.claim)) + quote('Why chosen',p.why) + quote('Analyst take',p.take) + '</article>';
+  }
+
+  function renderGame(rows, gameId, esc) {
+    if (gameId == null || String(gameId).trim() === '') return '';
+    const picks = parse(rows).filter(p => p.eventId && p.eventId === String(gameId));
+    if (!picks.length) return '';
+    return '<section class="gd-social" aria-labelledby="gdsocial-heading"><h3 id="gdsocial-heading">' +
+      '<span class="badge"><span aria-hidden="true">◎</span> Social</span></h3>' +
+      picks.map(p => card(p, esc, true)).join('') + '</section>';
   }
 
   function render(rows, esc) {
@@ -51,22 +72,12 @@ const SocialPicks = (() => {
       return grouped.length ? '<h3>' + caption + '</h3>' + grouped.map(([name,list]) =>
         '<div class="ptop"><span>' + esc(name) + '</span><b>' + score(list) + '</b></div>').join('') : '';
     };
-    const card = p => {
-      const source = esc([p.platform,p.source].filter(Boolean).join(' · ') || 'Source');
-      const link = p.href ? '<a class="badge" href="' + esc(p.href) + '" target="_blank" rel="noopener noreferrer">' + source + ' ↗</a>' : source;
-      const quote = (label, value) => value ? '<p><b>' + label + '</b> ' + esc(value) + '</p>' : '';
-      const odds = Number(p.odds) > 0 ? '+' + Number(p.odds) : p.odds;
-      return '<article class="panel"><div class="ptop"><b>' + esc(p.analyst) + '</b><span class="badge">' +
-        esc(p.result || 'Pending') + '</span></div><h3>' + esc(p.selection) + '</h3><p>' +
-        [p.date,p.game,p.market,p.line,odds].filter(Boolean).map(esc).join(' · ') + '</p>' + link +
-        quote('Source claim',p.claim) + quote('Why chosen',p.why) + quote('Analyst take',p.take) + '</article>';
-    };
     const pending = picks.filter(p => !p.result);
     return '<section class="panel"><h2>Social record</h2><p>W–L–P · Win percentage</p><b>Overall · ' +
       score(graded) + '</b>' + breakdown('By analyst','analyst') + breakdown('By platform','platform') +
-      breakdown('Top sources','source') + '</section>' + (pending.length ? '<h2>Pending</h2>' + pending.map(card).join('') : '') +
-      groups(graded,'date').map(([date,list]) => '<h2>' + esc(date) + '</h2>' + list.map(card).join('')).join('');
+      breakdown('Top sources','source') + '</section>' + (pending.length ? '<h2>Pending</h2>' + pending.map(p => card(p, esc)).join('') : '') +
+      groups(graded,'date').map(([date,list]) => '<h2>' + esc(date) + '</h2>' + list.map(p => card(p, esc)).join('')).join('');
   }
-  return {parse, record, render};
+  return {parse, record, render, renderGame};
 })();
 if (typeof module !== 'undefined') module.exports = SocialPicks;
