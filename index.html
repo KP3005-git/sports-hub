@@ -1728,7 +1728,8 @@ const favIds = lg=>new Set((DATA.myTeams[lg]||[]).map(t=>String(t.id)));
 
 // ---------------- CARD RENDER ----------------
 function teamRankLabel(lg, side, prefix=''){
-  return lg==='nba' ? (side.conferenceSeed||'') : (side.rank ? prefix+side.rank : '');
+  const rank = lg==='nba' ? side.conferenceSeed : side.rank;
+  return rank ? prefix+rank : '';
 }
 function teamRow(g, s, favs){
   const rankLabel = teamRankLabel(g.lg, s);
@@ -3690,7 +3691,7 @@ function nbaConferenceSeeds(data){
       const id=entry?.team?.id;
       const seed=Number(entry?.stats?.find(stat=>stat?.type==='playoffseed')?.value);
       if(id!=null && Number.isInteger(seed) && seed>=1 && seed<=15){
-        seeds.set(String(id), abbreviation[0]+seed);
+        seeds.set(String(id), seed);
       }
     }
   }

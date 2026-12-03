@@ -65,21 +65,21 @@ async function setup(t, standingsStatus = 200) {
   return { page, requests };
 }
 
-test('formats East and West conference positions from playoffseed in unsorted standings', async t => {
+test('maps numeric East and West conference positions from playoffseed in unsorted standings', async t => {
   const { page } = await setup(t);
   const seeds = await page.evaluate(data => [...nbaConferenceSeeds(data)], standings);
-  assert.deepEqual(seeds, [['14', 'E11'], ['2', 'E3'], ['13', 'W7'], ['25', 'W1']]);
+  assert.deepEqual(seeds, [['14', 11], ['2', 3], ['13', 7], ['25', 1]]);
 });
 
 test('attaches NBA seeds by team ID and reuses standings for the details header', async t => {
   const { page, requests } = await setup(t);
   const card = page.locator('#all [data-ev="123"]');
   await card.waitFor();
-  assert.deepEqual(await card.locator('.rk').allTextContents(), ['W7', 'E3']);
+  assert.deepEqual(await card.locator('.rk').allTextContents(), ['7', '3']);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await card.locator('[data-gd]').click();
-  await page.locator('.gdwho b', { hasText: 'E3 Boston Celtics' }).waitFor();
-  await page.locator('.gdwho b', { hasText: 'W7 Los Angeles Lakers' }).waitFor();
+  await page.locator('.gdwho b', { hasText: '#3 Boston Celtics' }).waitFor();
+  await page.locator('.gdwho b', { hasText: '#7 Los Angeles Lakers' }).waitFor();
   assert.deepEqual(requests, ['/apis/v2/sports/basketball/nba/standings?level=2']);
 });
 
@@ -102,7 +102,7 @@ test('omits NBA badges when standings fail, are missing, or lack a team', async 
     }
     return [badges(undefined), badges({ children: [standings.children[0]] })];
   }, { event, standings });
-  assert.deepEqual(labels, [[], ['E3']]);
+  assert.deepEqual(labels, [[], ['3']]);
 });
 
 test('college team rows and name prefixes use only eligible poll ranks', async t => {
