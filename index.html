@@ -784,6 +784,45 @@ footer{margin-top:auto}
 .league-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--card)}
 .league-table td,.league-table th{padding:.55rem;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
 .league-table th{color:var(--mut);font-size:.82rem}
+/* NBA regular-season standings */
+.nba-standings{max-width:880px;margin:14px auto 20px}
+.nba-standings-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--glass-line);border-radius:12px;background:var(--navy)}
+.nba-standings-switch button{min-height:36px;padding:4px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--mut);font:inherit;font-weight:750;cursor:pointer}
+.nba-standings-switch button[aria-pressed="true"]{background:rgb(var(--tint-rgb) / .13);border-color:var(--gold);color:var(--gold2)}
+.nba-standings button:focus-visible{outline:2px solid var(--gold2);outline-offset:-2px}
+.nba-standings-title{margin:14px 0 8px;gap:5px;flex-wrap:wrap;justify-content:space-between;font-size:clamp(18px,3vw,24px);letter-spacing:0;text-transform:none}
+.nba-standings-title::after{content:none}
+.nba-standings-title small{font-size:.75rem;font-weight:650;color:var(--mut)}
+.nba-standings-legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin:0 0 9px;padding:0;list-style:none;font-size:.72rem;color:var(--mut)}
+.nba-zone-playoff{--zone:var(--gold2)}
+.nba-zone-play-in{--zone:#81c5ed}
+.nba-zone-out{--zone:var(--mut)}
+.nba-standings-legend li{display:flex;align-items:center;gap:5px}
+.nba-standings-legend li::before{content:"";width:8px;height:3px;border-radius:2px;background:var(--zone)}
+.nba-standings-table{table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid var(--glass-line);border-radius:10px;background:var(--navy);font-variant-numeric:tabular-nums}
+.nba-standings-table th,.nba-standings-table td{padding:3px 4px;text-align:right;vertical-align:middle;border:0;border-bottom:1px solid var(--hair);white-space:nowrap}
+.nba-standings-table thead th{height:32px;z-index:2;background:linear-gradient(var(--card),var(--card)),var(--bg);color:var(--mut);font-size:10px;letter-spacing:.35px}
+.nba-standings-table th:first-child,.nba-standings-table td:first-child{text-align:center;width:12%;max-width:60px}
+.nba-standings-table thead th:first-child{border-top-left-radius:9px}
+.nba-standings-table thead th:last-child{border-top-right-radius:9px}
+.nba-standings-table th:nth-child(2){text-align:left}
+.nba-standings-table tbody th{position:static;background:transparent;font-size:inherit;letter-spacing:0;text-transform:none}
+.nba-standings-table th:nth-child(n+3){width:13%}
+.nba-standings-table th:last-child,.nba-standings-table td:last-child{padding-right:8px}
+.nba-standings-table tbody tr:nth-child(even)>*{background:var(--row-wash)}
+.nba-standings-table tbody td:first-child{color:var(--zone,var(--gold2));font-weight:800}
+.nba-standings-table tbody+tbody tr:first-child>*{border-top:2px solid var(--zone,var(--line))}
+.nba-standings-team{display:flex;width:100%;align-items:center;gap:6px;min-height:34px;padding:0 2px;text-align:left;background:none;border:0;border-radius:5px;color:var(--txt);font:inherit;font-weight:750;cursor:pointer}
+.nba-standings-team:hover{background:var(--row-hover);color:var(--gold2)}
+.nba-standings-team img{width:24px;height:24px;object-fit:contain;flex:none}
+.nba-standings-team span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nba-standings-short{display:none}
+.nba-standings-table .gridiron-streak{font-size:.72rem;padding:2px 5px}
+@media(max-width:620px){
+  .nba-standings-table{font-size:12px}
+  .nba-standings-full{display:none}
+  .nba-standings-short{display:block}
+}
 .cup-page{--cup-gold:#f3cb71;max-width:1300px;margin:auto}
 .cup-banner{position:static;display:flex;align-items:center;gap:clamp(16px,5vw,80px);padding:22px 26px;margin:15px 0;background:linear-gradient(110deg,#342b1e,#161b24 70%);border:1px solid #665432;border-left:4px solid #eac16b;border-radius:12px}
 .cup-banner h2{margin:3px 0;color:#ffdf94;font-size:clamp(26px,4vw,42px);line-height:1.12}.cup-banner h2:after{display:none}.cup-banner p{max-width:57ch;margin:0;line-height:1.5}.cup-banner small,.cup-round>small,.cup-rank{color:#b9bdc5}
@@ -4217,13 +4256,59 @@ async function cupSchedule(draw){
   const events=results.flatMap(r=>r.status==='fulfilled'?r.value.events||[]:[]);
   return {games:[...new Map(events.map(e=>[e.id,e])).values()],partial:results.some(r=>r.status==='rejected')};
 }
-function nbaBoard(data){
-  const season=esc(data.season?.displayName || '');
-  const conferences=data.children || [];
-  return '<h2>'+season+' NBA conference standings</h2>'+['East','West'].map(name=>{
-    const conf=conferences.find(c=>c.abbreviation===name || c.name===name+'ern Conference');
-    return '<h3>'+name.toUpperCase()+'</h3>'+nbaRecordTable(conf?.standings,false);
-  }).join('');
+let nbaConference='East';
+function nbaStandingsSwitch(mode){
+  const selected=mode==='league'?'League':nbaConference;
+  return '<div class="nba-standings-switch" role="group" aria-label="NBA standings view">'+
+    ['East','West','League'].map(name=>'<button type="button" data-nba-standings="'+name+'" aria-pressed="'+(name===selected)+'">'+name+'</button>').join('')+'</div>';
+}
+function nbaBoard(data,mode){
+  const league=mode==='league';
+  const conference=data.children?.find(c=>c.abbreviation===nbaConference || c.name===nbaConference+'ern Conference');
+  const standings=league?data.standings:conference?.standings;
+  const title=league?'League standings':nbaConference+'ern Conference';
+  const rows=(standings?.entries||[]).filter(entry=>entry.team).map(({team,stats})=>{
+    const byType=Object.fromEntries((stats||[]).map(stat=>[stat.type,stat]));
+    const value=key=>byType[key]?.displayValue ?? byType[key]?.value;
+    const seed=Number(byType.playoffseed?.value ?? value('playoffseed'));
+    const wins=value('wins'),losses=value('losses');
+    return {team,seed:Number.isInteger(seed)&&seed>=1&&seed<=15?seed:null,
+      pct:Number(byType.winpercent?.value ?? value('winpercent')),
+      percentage:value('winpercent'),gb:value('gamesbehind'),streak:value('streak'),
+      record:value(league?'leaguestandings':'total') ?? value(league?'total':'leaguestandings') ??
+        (wins!=null&&losses!=null?wins+'-'+losses:null)};
+  });
+  rows.sort((a,b)=>(league?(b.pct||0)-(a.pct||0):(a.seed??Infinity)-(b.seed??Infinity)) ||
+    (a.team.displayName||'').localeCompare(b.team.displayName||''));
+  const heading='<h2 class="nba-standings-title" id="nba-standings-title">'+title+
+    '<small>'+esc(standings?.seasonDisplayName||data.season?.displayName||'')+'</small></h2>';
+  if(!rows.length) return heading+'<p class="empty">ESPN has not published these standings yet.</p>';
+
+  const zones=[['playoff','Playoff 1–6',1,6],['play-in','Play-in 7–10',7,10],['out','Out 11–15',11,15]];
+  const legend=league?'':'<ul class="nba-standings-legend" aria-label="Conference seed ranges">'+zones.map(([id,label])=>
+    '<li class="nba-zone-'+id+'">'+label+'</li>').join('')+'</ul>';
+  const cell=value=>'<td>'+esc(value??'—')+'</td>';
+  function rowHtml(row,place){
+    const {team,seed,record,percentage,gb,streak}=row;
+    const full=team.displayName||team.shortDisplayName||team.abbreviation||team.name||'';
+    const short=team.shortDisplayName||team.name||team.abbreviation||full;
+    const logo=team.logos?.find(logo=>logo.rel?.includes('dark'))?.href||team.logos?.[0]?.href;
+    return '<tr>'+cell(league?place:seed)+'<th scope="row"><button type="button" class="nba-standings-team" data-teampage="nba|'+
+      esc(team.id)+'" aria-label="'+esc(full)+'" title="'+esc(full)+'">'+(logo?'<img src="'+esc(logo)+'" alt="">':'')+
+      '<span class="nba-standings-full">'+esc(full)+'</span><span class="nba-standings-short">'+esc(short)+'</span></button></th>'+
+      cell(record)+cell(percentage)+cell(gb)+'<td>'+nflStreak(streak)+'</td></tr>';
+  }
+  const groups=league?'<tbody>'+rows.map((row,i)=>rowHtml(row,i+1)).join('')+'</tbody>':
+    [...zones.map(([id,label,min,max])=>({id,label,rows:rows.filter(row=>row.seed>=min&&row.seed<=max)})),
+      {id:'unseeded',rows:rows.filter(row=>row.seed==null)}]
+      .filter(group=>group.rows.length)
+      .map(group=>'<tbody class="nba-zone-'+group.id+'"'+(group.label?' aria-label="'+group.label+'"':'')+
+        '>'+group.rows.map(row=>rowHtml(row)).join('')+'</tbody>').join('');
+  const headings=[[league?'Place':'Seed'],['Team'],['W-L','Wins and losses'],['PCT','Win percentage'],
+    ['GB',league?'Games behind league leader':'Games behind conference leader'],['STRK','Streak']];
+  return heading+legend+'<table class="nba-standings-table" aria-labelledby="nba-standings-title"><thead><tr>'+
+    headings.map(([label,full])=>'<th scope="col"'+(full?' aria-label="'+full+'" title="'+full+'"':'')+'>'+label+'</th>').join('')+
+    '</tr></thead>'+groups+'</table>';
 }
 function playoffMatchups(field, pairs){
   const slots=pairs.map(([away,home])=>{
@@ -4423,18 +4508,21 @@ function cfpPlayoffPicture(data){
 }
 async function renderLeagueBoard(lg,tok,view){
   const nav=leagueViewButtons(lg), college=LG[lg].college;
-  view.innerHTML=nav+'<p role="status">Loading '+(college?'rankings':'standings')+'…</p>';
-  setRefresh([],null);
   const mode=leagueViews[lg];
+  const nbaStandings=lg==='nba' && (mode==='league'||mode==='conferences');
+  const wrapNba=content=>nav+'<section class="nba-standings">'+nbaStandingsSwitch(mode)+content+'</section>';
+  const loading='<p role="status">Loading '+(college?'rankings':'standings')+'…</p>';
+  view.innerHTML=nbaStandings?wrapNba(loading):nav+loading;
+  setRefresh([],null);
   if(lg==='nfl'&&mode==='teamstats'){
     view.innerHTML=nav+'<section class="nfl-rank-board" data-nfl-rank-board></section>';
     return loadNflRanks(view.querySelector('[data-nfl-rank-board]'));
   }
-  const nbaSpecial=lg==='nba' && (mode==='cup' || mode==='conferences');
-  const query=mode==='playoffs'?'level=2':nbaSpecial ? (mode==='cup'?'type=3&level=1':'level=2') : 'level=3';
+  const query=lg==='nba'&&mode==='cup'?'type=3&level=1':mode==='playoffs'?'level=2':'level=3';
   const url=college ? API+LG[lg].path+'/rankings' : 'https://site.api.espn.com/apis/v2/sports/'+LG[lg].path+'/standings?'+query;
   try{
-    const data=(mode==='compare'||mode==='bubble')?await standingsFeed(lg,2):await getJSON(url,5*60e3);
+    const data=nbaStandings?await standingsFeed(lg,mode==='league'?1:2):
+      (mode==='compare'||mode==='bubble')?await standingsFeed(lg,2):await getJSON(url,5*60e3);
     if(tok!==TOKEN) return;
     if(mode==='compare')return comparisonBoard(lg,data,tok,view,nav);
     if(mode==='bubble')return bubbleBoard(data,tok,view,nav);
@@ -4443,7 +4531,7 @@ async function renderLeagueBoard(lg,tok,view){
       RT=setTimeout(()=>{ if(tok===TOKEN) render(); },5*60e3);
       return;
     }
-    if(nbaSpecial && mode==='cup'){
+    if(lg==='nba' && mode==='cup'){
       if(tourneyViews.nba){
         view.innerHTML=nav+tourneyControls(lg)+'<p role="status">Loading Cup bracket…</p>';
         const {games,partial}=await cupSchedule(CUP_DRAWS[data.season?.year]);
@@ -4459,11 +4547,16 @@ async function renderLeagueBoard(lg,tok,view){
       }
       return;
     }
-    view.innerHTML=nav+(nbaSpecial?nbaBoard(data):college?collegePollTable(lg,data):proStandingsTable(lg,data,mode==='divisions'));
+    if(nbaStandings){
+      view.innerHTML=wrapNba(nbaBoard(data,mode));
+      standingsFeed(lg,3).then(d=>{if(tok===TOKEN)view.insertAdjacentHTML('beforeend',weeklyMovement(lg,d));}).catch(()=>{});
+      return;
+    }
+    view.innerHTML=nav+(college?collegePollTable(lg,data):proStandingsTable(lg,data,mode==='divisions'));
     if(!college && ['league','divisions'].includes(mode)) view.insertAdjacentHTML('afterbegin',weeklyMovement(lg,data));
-    if(mode==='conferences')standingsFeed(lg,3).then(d=>{if(tok===TOKEN)view.insertAdjacentHTML('afterbegin',weeklyMovement(lg,d));}).catch(()=>{});
   }catch(e){
-    if(tok===TOKEN) view.innerHTML=nav+'<p role="status">Couldn’t load ESPN data. <button class="btn sm" data-league-view="'+leagueViews[lg]+'">Retry</button></p>';
+    const error='<p role="status">Couldn’t load ESPN data. <button class="btn sm" data-league-view="'+mode+'">Retry</button></p>';
+    if(tok===TOKEN) view.innerHTML=nbaStandings?wrapNba(error):nav+error;
   }
 }
 async function renderLeague(lg, tok, view){
@@ -7700,6 +7793,15 @@ document.addEventListener('click', async ev=>{
   if(a('nfl-stat-retry')!==null){
     const host=t.closest('[data-nfl-rank-board],[data-nfl-team-report]');
     if(host)loadNflRanks(host,host.dataset.nflTeamReport);return;
+  }
+  if((v=a('nba-standings'))!==null && TAB==='nba'){
+    if(v!=='League')nbaConference=v;
+    leagueViews.nba=v==='League'?'league':'conferences';
+    comparePick=null;
+    const pending=render(),token=TOKEN;
+    return pending.then(()=>{
+      if(token===TOKEN)$('#view [data-nba-standings][aria-pressed="true"]')?.focus({preventScroll:true});
+    });
   }
   if((v=a('league-view'))!==null && LGS.includes(TAB)){ comparePick=null; leagueViews[TAB]=v; return render(); }
   if((v=a('theme-accent'))!==null){ if(!THEME_ACCENTS.includes(v)) return; const th=themeRead(); th.accent=v; themeApply(th,true); return; }

@@ -116,6 +116,7 @@ before(async () => {
   server = await startServer();
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
 });
 
@@ -168,3 +169,130 @@ for (const entry of pages) {
     );
   });
 }
+
+test('NBA East, West and League standings fit at 390px and use the right ESPN stats', async t => {
+  const stat = (type, value, displayValue = String(value)) => ({ type, value, displayValue });
+  const entries = (name, start) => Array.from({ length: 15 }, (_, i) => {
+    const seed = 15 - i;
+    return {
+      team: {
+        id: String(start + seed),
+        displayName: name + ' Basketball Team ' + seed,
+        shortDisplayName: name + ' Team ' + seed,
+        logos: [{ href: '/icons/ball.svg' }],
+      },
+      stats: [
+        stat('playoffseed', seed), stat('winpercent', (70 - seed) / 100, '.' + (70 - seed) + '0'),
+        stat('gamesbehind', seed - 1, seed === 1 ? '-' : String(seed - 1)),
+        stat('streak', -2, 'L2'), stat('total', undefined, '13-7'),
+        stat('wins', 12), stat('losses', 8), stat('inseason', undefined, '4-0'),
+      ],
+    };
+  });
+  const east = entries('East', 0);
+  const west = entries('West', 15);
+  const overall = [...east, ...west].map(entry => ({
+    team: entry.team,
+    stats: [
+      ...entry.stats.filter(s => !['total', 'gamesbehind', 'winpercent'].includes(s.type)),
+      stat('leaguestandings', undefined, '16-4'), stat('gamesbehind', 2.5),
+      stat('winpercent', Number(entry.team.id) / 40, (Number(entry.team.id) / 40).toFixed(3)),
+    ],
+  }));
+  const leader = overall.find(entry => entry.team.id === '30');
+  leader.stats = leader.stats.filter(s => s.type !== 'leaguestandings' && s.type !== 'streak');
+  const fixtures = {
+    1: { standings: { entries: overall } },
+    2: { children: [
+      { abbreviation: 'East', standings: { entries: east } },
+      { name: 'Western Conference', standings: { entries: west } },
+    ] },
+    3: {},
+  };
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  });
+  t.after(() => context.close());
+  await context.addInitScript(() => localStorage.setItem('sportsHub.theme', '{"accent":"gold","scope":"app"}'));
+  const page = await context.newPage();
+  const requests = [];
+  let leagueStatus = 200;
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/nba/standings')) {
+      const level = url.searchParams.get('level');
+      requests.push(level);
+      return route.fulfill({ status: level === '1' ? leagueStatus : 200, json: fixtures[level] });
+    }
+    if (url.pathname.endsWith('/scoreboard')) return route.fulfill({ json: { events: [] } });
+    if (url.pathname === '/icons/ball.svg') {
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="11"/></svg>' });
+    }
+    return url.origin === new URL(app).origin ? route.continue() : route.abort();
+  });
+  await page.goto(app + '#nba', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-league-view="conferences"]').click();
+
+  const table = page.locator('.nba-standings-table');
+  const rows = table.locator('tbody tr');
+  const ranks = () => rows.locator('td:first-child').allTextContents();
+  const clickView = name => page.locator('[data-nba-standings="' + name + '"]').click();
+  async function checkView(title, count) {
+    await page.getByRole('heading', { name: title }).waitFor();
+    assert.equal(await rows.count(), count);
+    assert.equal(await table.locator('img').count(), count);
+    await table.locator('img').first().evaluate(img => img.decode());
+    assert.deepEqual(await table.evaluate(el => {
+      const doc = document.documentElement;
+      return {
+        viewport: doc.clientWidth,
+        pageFits: doc.scrollWidth === doc.clientWidth && document.body.scrollWidth <= doc.clientWidth,
+        tableFits: el.getBoundingClientRect().right <= doc.clientWidth && el.scrollWidth <= el.clientWidth,
+      };
+    }), { viewport: 390, pageFits: true, tableFits: true });
+  }
+
+  for (const [name, firstId] of [['East', 1], ['West', 16]]) {
+    if (name === 'West') await clickView(name);
+    await checkView(name + 'ern Conference', 15);
+    assert.deepEqual(await ranks(), Array.from({ length: 15 }, (_, i) => String(i + 1)));
+    assert.equal(await rows.first().locator('button').getAttribute('data-teampage'), 'nba|' + firstId);
+    assert.deepEqual(await rows.first().locator('td').allTextContents(), ['1', '13-7', '.690', '-', 'L2']);
+    for (const [zone, count] of [['playoff', 6], ['play-in', 4], ['out', 5]]) {
+      assert.equal(await table.locator('tbody.nba-zone-' + zone + ' tr').count(), count);
+    }
+    assert.deepEqual(await page.locator('.nba-standings-legend li').allTextContents(), ['Playoff 1–6', 'Play-in 7–10', 'Out 11–15']);
+  }
+
+  await clickView('League');
+  await checkView('League standings', 30);
+  assert.deepEqual(await ranks(), Array.from({ length: 30 }, (_, i) => String(i + 1)));
+  assert.deepEqual(await rows.first().locator('td').allTextContents(), ['1', '12-8', '0.750', '2.5', '—']);
+  assert.equal(await rows.first().locator('button').getAttribute('data-teampage'), 'nba|30');
+  assert.deepEqual(await rows.nth(1).locator('td').allTextContents(), ['2', '16-4', '0.725', '2.5', 'L2']);
+  assert.equal(await table.locator('tbody').count(), 1);
+  assert.equal(await page.locator('.nba-standings-legend').count(), 0);
+  await page.evaluate(() => window.scrollTo(0, 700));
+  assert.equal((await table.locator('thead th').first().boundingBox()).y, 0);
+
+  await clickView('East');
+  await checkView('Eastern Conference', 15);
+  assert.equal(requests.filter(level => level === '2').length, 1);
+  assert.equal(requests.filter(level => level === '1').length, 1);
+
+  leagueStatus = 503;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-league-view="league"]').click();
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await retry.waitFor();
+  leagueStatus = 200;
+  fixtures[1] = { standings: { entries: [] } };
+  await retry.click();
+  await page.getByText('ESPN has not published these standings yet.').waitFor();
+  await clickView('West');
+  await checkView('Western Conference', 15);
+});
