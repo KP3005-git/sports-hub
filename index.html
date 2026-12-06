@@ -507,6 +507,10 @@ html.mon-on,html.mon-on body{overflow:hidden;background:#000000;color-scheme:dar
 .wall-heading,.wall-status,.wall-filters{display:flex;align-items:center;gap:8px}.wall-heading,.wall-status{justify-content:space-between}.wall-heading small{color:#89c5ff;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.14em}.league-wall h2{color:white;font-size:clamp(20px,3vw,35px);margin:3px 0 4px;line-height:1.1}.wall-updated{font-size:.77rem;color:#c0d2e9}
 .wall-filters{flex-wrap:wrap;margin:9px 0 14px}.wall-filters button{background:#111e32;color:#d5e5fa;border:1px solid #425872;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer}.wall-filters button[aria-pressed=true]{background:#cae5ff;color:#12243d;border-color:#cae5ff}.wall-filters b{font-variant-numeric:tabular-nums;margin-left:3px}
 .wall-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));gap:9px}.wall-card{overflow:hidden;min-width:0;background:#111c2b;border:1px solid #3a4b62;border-radius:10px;padding:8px 10px}.wall-card.live{border-top:2px solid #59e2ac}.wall-status{font-size:.72rem;color:#bed1e9}.wall-status strong{text-transform:uppercase;letter-spacing:.05em}.live .wall-status strong{color:#70e6b6}.wall-team{margin-top:6px;display:grid;align-items:center;grid-template-columns:26px 1fr auto;gap:7px;font-weight:700;border-left:3px solid var(--team);padding-left:5px}.wall-team img{width:26px;height:26px;object-fit:contain}.wall-team b{font-size:1.22rem;color:#c0cde0;font-variant-numeric:tabular-nums}.wall-team b.leading{color:white}.wall-team b.changed{background:#ffe085;color:#251b00;border-radius:4px;padding:0 4px}.wall-info,.wall-notice{font-size:.78rem;color:#c1d1e6}.wall-info{margin-top:8px;border-top:1px solid #334254;padding-top:5px}.wall-notice:not(:empty){padding:8px 0 14px}
+.team-score{display:flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
+.team-timeouts{display:inline-flex;align-items:center;gap:3px;color:var(--gold);font-size:.67rem;font-weight:700;font-variant-numeric:tabular-nums}
+.timeout-dot{width:5px;height:5px;border:1px solid currentColor;border-radius:50%;opacity:.55}
+.timeout-dot.left{background:currentColor;opacity:1}
 .wall-stats-toggle{margin-top:8px;padding:5px 9px;border:1px solid #425872;border-radius:6px;background:#192b42;color:#eaf2ff;cursor:pointer}
 .wall-stats .gdh{display:none}.wall-stats{margin-top:6px;font-size:.78rem;color:#c1d1e6}
 .league-wall .wall-stats table.tstats,#monboard .wall-stats table.tstats{display:table;font-size:.8rem;color:#edf4ff}.league-wall .wall-stats table.tstats :is(th,td),#monboard .wall-stats table.tstats :is(th,td){padding:4px 3px;color:inherit;overflow-wrap:anywhere;border-color:#34465c}
@@ -1593,7 +1597,7 @@ function normEvent(e, lg){
     period:s.period||0, clock:s.displayClock||'', completed:!!t.completed,
     home:normSide(homeC,lg), away:normSide(awayC,lg), tv:tv||'—', neutral:!!c.neutralSite,
     sit: sit?{dd:sit.downDistanceText||'', rz:!!sit.isRedZone, poss:sit.possession?String(sit.possession):null, last:(sit.lastPlay&&sit.lastPlay.text)||'',
-      yardLine:sit.yardLine, distance:sit.distance, down:sit.down, possessionText:sit.possessionText||'', yardsToEndzone:sit.yardsToEndzone}:null,
+      yardLine:sit.yardLine, distance:sit.distance, down:sit.down, possessionText:sit.possessionText||'', yardsToEndzone:sit.yardsToEndzone, homeTimeouts:sit.homeTimeouts, awayTimeouts:sit.awayTimeouts}:null,
     note:(c.notes&&c.notes[0]&&c.notes[0].headline)||'',
     cup: lg==='nba' ? nbaCupFrom(e) : '',
     spread:spreadAbsFromList(c.odds),
@@ -1606,6 +1610,27 @@ function snapToEvent(leg){ // stored final snapshot -> minimal normalized event
   return {id:leg.eventId, lg:leg.league, date:new Date(leg.date||0), state:'post', statusName:'STATUS_FINAL', detail:f.detail||'Final', period:0, clock:'', completed:true, home:side(f.home), away:side(f.away), tv:'—', sit:null, note:'', snap:true};
 }
 const isLive = g=>g.state==='in';
+const footballTimeoutMax = 3;
+const isBasketball = lg=>LG[lg]?.sport==='basketball';
+function teamTimeouts(g, which, competition, scoreboardSit=g.sit){
+  if(!isLive(g) || competition?.timeoutsAvailable===false) return null;
+  const team=competition?.competitors?.find(t=>t.homeAway===which);
+  if(isFootball(g.lg)){
+    const remaining=scoreboardSit?.[which+'Timeouts'];
+    if(Number.isFinite(remaining)) return remaining;
+    return Number.isFinite(team?.timeoutsUsed) ? footballTimeoutMax-team.timeoutsUsed : null;
+  }
+  if(isBasketball(g.lg) && Number.isFinite(team?.timeoutsRemaining)) return team.timeoutsRemaining;
+  return null;
+}
+function timeoutIndicator(lg, remaining){
+  const football=isFootball(lg);
+  if(!Number.isInteger(remaining) || remaining<0 || (football && remaining>footballTimeoutMax)) return '';
+  const label=remaining+' timeout'+(remaining===1?'':'s')+' left';
+  const content=football ? Array.from({length:footballTimeoutMax},(_,i)=>
+    '<span class="timeout-dot'+(i<remaining?' left':'')+'" aria-hidden="true"></span>').join('') : 'TO '+remaining;
+  return '<span class="team-timeouts" role="img" aria-label="'+label+'" title="'+label+'">'+content+'</span>';
+}
 function periodTxt(g){
   const p=g.period, L=LG[g.lg]||{};
   if(L.halves) return p>2?(p===3?'OT':(p-2)+'OT'):['','1st Half','2nd Half'][p]||'';
@@ -2945,9 +2970,10 @@ async function openGame(lg, id, opts={}){
     const vids=(d.videos||[]).map(v=>hlFromSummary(v,lg,g)).filter(Boolean);
     (HL.items||[]).filter(x=>x.eventId===id).forEach(x=>{ if(!vids.some(v=>v.id===x.id)) vids.push(x); });
     const groups=gdPlays(d, lg), sit=gdSituation(d, lg, g, groups);
-    const side=t=>{
+    const side=which=>{
+      const t=g[which], timeouts=teamTimeouts(g,which,c,prev?.sit ?? g.sit);
       const rankLabel=teamRankLabel(lg, t, '#');
-      return `<div class="gdteam">${t.logo?teamLogoBtn(lg, t.id, t.logo):''}<div class="gdwho"><b>${rankLabel?esc(rankLabel)+' ':''}${esc(t.full||t.name)}${sit&&sit.poss&&sit.poss.id===t.id&&isFootball(lg)?' <span title="Possession">🏈</span>':''} ${scoreOdds(g, t===g.home?'home':'away')}</b><span class="note">${esc(t.record||'')}</span>${t.id?`<button type="button" class="btn sm" data-roster="${esc(lg)}|${esc(t.id)}">Roster</button>`:''}</div><div class="gdsc">${t.score??''}</div></div>`;
+      return `<div class="gdteam">${t.logo?teamLogoBtn(lg, t.id, t.logo):''}<div class="gdwho"><b>${rankLabel?esc(rankLabel)+' ':''}${esc(t.full||t.name)}${sit&&sit.poss&&sit.poss.id===t.id&&isFootball(lg)?' <span title="Possession">🏈</span>':''} ${scoreOdds(g, t===g.home?'home':'away')}</b><span class="note">${esc(t.record||'')}</span>${t.id?`<button type="button" class="btn sm" data-roster="${esc(lg)}|${esc(t.id)}">Roster</button>`:''}</div><div class="team-score">${timeoutIndicator(lg,timeouts)}<div class="gdsc">${t.score??''}</div></div></div>`;
     };
     // keep scroll position + open drive/period groups across refreshes
     const modal=$('#gdmodal'), st=modal?modal.scrollTop:0, pbpEl=$('#gdpbp'), pst=pbpEl?pbpEl.scrollTop:0;
@@ -2960,7 +2986,7 @@ async function openGame(lg, id, opts={}){
     const playersHTML = gdPlayersHTML(d, lg, g, groups), restoreTakeFocus=takeFocus();
     holdDockScroll();
     $('#gdbody').innerHTML = `<div class="note">${esc(LG[lg].icon+' '+LG[lg].name)}${g.cup?' '+cupBadge(g):(g.note?' · '+esc(g.note):'')}</div>
-      <div class="gdscore">${side(g.away)}${side(g.home)}</div>
+      <div class="gdscore">${side('away')}${side('home')}</div>
       <div class="gdmeta"><span class="st ${g.state==='in'?'l':''}">${g.state==='in'?'● ':''}${esc(statusTxt(g))}</span> · ${esc(fmtDay(g.date))} ${esc(fmtTime(g.date))} · 📺 ${esc(g.tv)}${venue?' · '+esc(venue):''}${g.state==='in'?` · <span class="note" id="gdupd">updated ${esc(fmtTime(new Date()))} · refreshes every ${GD_REFRESH_MS/1000}s</span>`:''}</div>
       ${gdWeather(d, lg, g)}
       ${liveOddsPanel(g)}${gdField(d, lg, g, groups)}
@@ -7108,7 +7134,8 @@ function wallCard(g){
     const changed=g.changed?.includes(which),lead=g.state!=='pre'&&team.score!=null&&other.score!=null&&team.score>other.score;
     const ball=live&&isFootball(g.lg)&&g.sit?.poss===team.id&&g.statusName!=='STATUS_HALFTIME'
       ?'<span class="wall-ball" role="img" aria-label="Has possession" title="'+esc(team.name+' has possession')+'">🏈</span>':'';
-    return '<div class="wall-team" style="--team:'+ (team.color||'#506486')+'">'+(team.logo?'<img src="'+esc(team.logo)+'" alt="" loading="lazy">':'<i aria-hidden="true"></i>')+'<span>'+(team.rank?'#'+team.rank+' ':'')+esc(team.name)+ball+'</span><b class="'+(lead?'leading ':'')+(changed?'changed':'')+'"'+(changed?' title="Score changed on the latest refresh"':'')+'>'+(g.state==='pre'?'–':esc(team.score??'–'))+'</b></div>';
+    const timeouts=isBasketball(g.lg)?g.timeouts?.[which]:teamTimeouts(g,which);
+    return '<div class="wall-team" style="--team:'+ (team.color||'#506486')+'">'+(team.logo?'<img src="'+esc(team.logo)+'" alt="" loading="lazy">':'<i aria-hidden="true"></i>')+'<span>'+(team.rank?'#'+team.rank+' ':'')+esc(team.name)+ball+'</span><span class="team-score">'+timeoutIndicator(g.lg,timeouts)+'<b class="'+(lead?'leading ':'')+(changed?'changed':'')+'"'+(changed?' title="Score changed on the latest refresh"':'')+'>'+(g.state==='pre'?'–':esc(team.score??'–'))+'</b></span></div>';
   }
   return '<article class="wall-card '+(live?'live':'')+(g.sit?.rz&&live?' red-zone':'')+'" style="--away:'+ (g.away.color||'#457397')+';--home:'+(g.home.color||'#395f87')+'"><div class="wall-status"><strong>'+tag+'</strong><span>'+(detail.toLowerCase()===tag.toLowerCase()?'':esc(detail))+'</span></div>'+side('away')+side('home')+wallGameVisual(g)+(g.leaderLine||'')+
     ((g.cup||close||g.sit?.rz||g.tv&&g.tv!=='—')?'<div class="wall-info">'+[g.cup,close?'Close game':'',g.sit?.rz&&live?'Red zone':'',g.tv==='—'?'':g.tv].filter(Boolean).map(esc).join(' · ')+'</div>':'')+'<button type="button" class="wall-open" data-wall-open="'+esc(g.id)+'" aria-expanded="'+Boolean(leagueWall.panels.get(leagueWall.target)?.games.has(g.id))+'">Game panels <span aria-hidden="true">↗</span></button> '+wallStats(g)+'</article>';
@@ -7199,7 +7226,23 @@ async function loadLeagueWall(tok,lg){
       }
     }
     const order={in:0,pre:1,post:2};
-    feed.games=[...games.values()].sort((a,b)=>order[a.state]-order[b.state]||(a.state==='post'?b.date-a.date:a.date-b.date)||a.id.localeCompare(b.id));
+    const sorted=[...games.values()].sort((a,b)=>order[a.state]-order[b.state]||(a.state==='post'?b.date-a.date:a.date-b.date)||a.id.localeCompare(b.id));
+    if(isBasketball(lg)){
+      // Only request live summaries from this slate, with bounded concurrency.
+      const live=sorted.filter(isLive);
+      const batchSize=4;
+      for(let i=0;i<live.length;i+=batchSize){
+        await Promise.allSettled(live.slice(i,i+batchSize).map(async g=>{
+          const d=await summary(lg,g.id);
+          const c=d.header?.competitions?.[0];
+          if(c?.status?.type?.state!=='in')return;
+          g.timeouts={away:teamTimeouts(g,'away',c),home:teamTimeouts(g,'home',c)};
+        }));
+        if(tok!==TOKEN||request!==leagueWall.request)return;
+      }
+    }
+    if(isFootball(lg))remember(sorted);
+    feed.games=sorted;
     feed.updated=Date.now();feed.error=false;
   }catch(e){
     if(tok!==TOKEN||request!==leagueWall.request)return;
