@@ -18,6 +18,22 @@ function matchup(id,away,home,state){
   return {id,date,competitions:[{date,competitors,status:{period:2,type:{state}}}]};
 }
 
+async function openMonitor(context,page,games,summary={}){
+  await page.clock.install({time:new Date('2026-11-29T18:30:00Z')});
+  await page.addInitScript(()=>localStorage.setItem('sportsHub.monitor.league','nfl'));
+  await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.href===app)return route.fulfill({contentType:'text/html',body:html});
+    if(url.pathname.endsWith('/scoreboard'))return route.fulfill({json:{events:games}});
+    if(url.pathname.endsWith('/summary')){
+      const game=games.find(g=>g.id===url.searchParams.get('event'));
+      return route.fulfill({json:{header:game,...summary}});
+    }
+    return route.abort();
+  });
+  await page.goto(app+'#monitor');
+}
+
 for(const phone of [false,true]){
   test('NFL multi-game monitor on '+(phone?'phone':'desktop'),async t=>{
     const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1366,height:900},
@@ -33,19 +49,7 @@ for(const phone of [false,true]){
     const leader=(name,player,value)=>({name,leaders:[{athlete:{shortName:player},value}]});
     side[0].leaders=[leader('passingYards','A. Quarterback',168),leader('rushingYards','A. Runner',44)];
     side[1].leaders=[leader('rushingYards','B. Runner',91),leader('receivingYards','B. Receiver',67)];
-    await page.clock.install({time:new Date('2026-11-29T18:30:00Z')});
-    await page.addInitScript(()=>localStorage.setItem('sportsHub.monitor.league','nfl'));
-    await context.route('**/*',route=>{
-      const url=new URL(route.request().url());
-      if(url.href===app)return route.fulfill({contentType:'text/html',body:html});
-      if(url.pathname.endsWith('/scoreboard'))return route.fulfill({json:{events:games}});
-      if(url.pathname.endsWith('/summary')){
-        const game=games.find(g=>g.id===url.searchParams.get('event'));
-        return route.fulfill({json:{header:game}});
-      }
-      return route.abort();
-    });
-    await page.goto(app+'#monitor');
+    await openMonitor(context,page,games);
     let wall=page.locator(phone?'#monsetup .league-wall':'#monboard .league-wall');
     const open=id=>wall.locator('[data-wall-open="'+id+'"]');
     const panel=n=>wall.getByRole('article',{name:'Game Panel '+n,exact:true});
@@ -124,5 +128,57 @@ for(const phone of [false,true]){
     await panel(2).getByRole('button',{name:'Close Game Panel 2'}).click();
     assert.equal(await wall.locator('.wall-details').isHidden(),true);
     assert.deepEqual(errors,[]);
+  });
+}
+
+for(const viewport of [{width:1024,height:466},{width:1366,height:768},{width:390,height:844}]){
+  test('Monitor panel content fits at '+viewport.width+'×'+viewport.height,async t=>{
+    const phone=viewport.width===390;
+    const context=await browser.newContext({viewport,isMobile:phone,hasTouch:phone,serviceWorkers:'block'});
+    t.after(()=>context.close());
+    const page=await context.newPage();
+    page.setDefaultTimeout(6000);
+    const teams=['away','home'].map(homeAway=>({homeAway,
+      statistics:Array.from({length:40},(_,i)=>({name:'stat'+i,label:'Game stat '+(i+1),displayValue:String(i)}))
+    }));
+    await openMonitor(context,page,[matchup('101','SF','NYG','in')],{boxscore:{teams}});
+    const board=page.locator('#monboard');
+    const opener=page.locator((phone?'#monsetup':'#monboard')+' [data-wall-open="101"]');
+    await opener.click();
+    if(phone)await page.locator('#monenter').click();
+    const panel=board.getByRole('article',{name:'Game Panel 1',exact:true});
+    const screen=panel.getByRole('combobox',{name:'Screen',exact:true});
+    await screen.selectOption('fantasy');
+    await screen.selectOption('auto');
+    const empty=panel.getByText('No fantasy players in this game.');
+    await empty.waitFor();
+    assert.equal(await panel.locator('[data-wall-current]').innerText(),'Showing Fantasy points');
+    assert.ok(parseFloat(await empty.evaluate(el=>getComputedStyle(el).fontSize))<=16);
+    if(!phone)await board.locator('#monstage').evaluate(el=>el.scrollTop=0);
+    const geometry=await panel.evaluate(el=>{
+      const body=el.querySelector('.wall-panel-body');
+      const screen=el.querySelector('[data-wall-panel]').getBoundingClientRect();
+      const interval=el.querySelector('[data-wall-delay]').getBoundingClientRect();
+      const bounds=body.getBoundingClientRect();
+      const chrome=bounds.top-el.getBoundingClientRect().top;
+      return {chrome,visibleBody:Math.min(bounds.bottom,innerHeight)-bounds.top,sameRow:Math.abs(screen.top-interval.top)<=1,
+        fits:el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth};
+    });
+    assert.equal(geometry.fits,true);
+    assert.ok(geometry.chrome<=(phone?160:105),JSON.stringify(geometry));
+    if(!phone)assert.equal(geometry.sameRow,true);
+    if(viewport.height===466)assert.ok(geometry.visibleBody>=120,JSON.stringify(geometry));
+    await panel.getByLabel('Seconds per game panel').selectOption('20');
+    await screen.selectOption('stats');
+    const body=panel.locator('.wall-panel-body');
+    await body.getByRole('table').waitFor();
+    assert.equal(await body.getByRole('row').count(),41);
+    assert.ok(await body.evaluate(el=>{
+      el.scrollTop=el.scrollHeight;
+      return el.scrollTop>0&&el.scrollWidth<=el.clientWidth+1;
+    }));
+    assert.equal(await screen.inputValue(),'stats');
+    await panel.getByRole('button',{name:'Close Game Panel 1'}).click();
+    assert.equal(await panel.count(),0);
   });
 }
