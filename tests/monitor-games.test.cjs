@@ -18,16 +18,16 @@ function matchup(id,away,home,state){
   return {id,date,competitions:[{date,competitors,status:{period:2,type:{state}}}]};
 }
 
-async function openMonitor(context,page,games,summary={}){
+async function openMonitor(context,page,games,summary={},league='nfl'){
   await page.clock.install({time:new Date('2026-11-29T18:30:00Z')});
-  await page.addInitScript(()=>localStorage.setItem('sportsHub.monitor.league','nfl'));
+  await page.addInitScript(lg=>localStorage.setItem('sportsHub.monitor.league',lg),league);
   await context.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.href===app)return route.fulfill({contentType:'text/html',body:html});
     if(url.pathname.endsWith('/scoreboard'))return route.fulfill({json:{events:games}});
     if(url.pathname.endsWith('/summary')){
       const game=games.find(g=>g.id===url.searchParams.get('event'));
-      return route.fulfill({json:{header:game,...summary}});
+      return route.fulfill({json:typeof summary==='function'?summary(game):{header:game,...summary}});
     }
     return route.abort();
   });
@@ -180,5 +180,95 @@ for(const viewport of [{width:1024,height:466},{width:1366,height:768},{width:39
     assert.equal(await screen.inputValue(),'stats');
     await panel.getByRole('button',{name:'Close Game Panel 1'}).click();
     assert.equal(await panel.count(),0);
+  });
+}
+
+for(const league of ['nfl','cfb','nba','cbb']){
+  test(league.toUpperCase()+' live timeouts in Monitor and game details',async t=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+    t.after(()=>context.close());
+    const page=await context.newPage();
+    page.setDefaultTimeout(6000);
+
+    const football=league==='nfl'||league==='cfb';
+    const live=matchup('101','Away','Home','in');
+    const missing=matchup('102','Missing','Timeouts','in');
+    const upcoming=matchup('103','Before','Tipoff','pre');
+    const finished=matchup('104','After','Buzzer','post');
+    for(const game of [live,upcoming,finished]){
+      game.competitions[0].situation=football?{awayTimeouts:2,homeTimeouts:0}:{lastPlay:{text:'Made basket'}};
+    }
+    missing.competitions[0].situation=null;
+
+    let available=true;
+    let awayRemaining=league==='nba'?6:4;
+    const summary=game=>{
+      const header=structuredClone(game);
+      const competition=header.competitions[0];
+      delete competition.situation;
+      if(!football)competition.timeoutsAvailable=available&&game!==missing;
+      // Feed order is independent from the order of rows rendered on screen.
+      competition.competitors.reverse();
+      for(const team of competition.competitors){
+        const away=team.homeAway==='away';
+        team.timeoutsUsed=game===missing&&football?null:away?0:2;
+        if(!football)team.timeoutsRemaining=game===missing?null:away?awayRemaining:0;
+      }
+      return {header};
+    };
+    await openMonitor(context,page,[live,missing,upcoming,finished],summary,league);
+    const wall=page.locator('#monsetup .league-wall');
+    const card=game=>wall.locator('.wall-card').filter({has:page.locator('[data-wall-open="'+game.id+'"]')});
+    const indicators=host=>host.locator('.team-timeouts');
+    const labels=async host=>indicators(host).evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')));
+    const expected=[(football?2:awayRemaining)+' timeouts left','0 timeouts left'];
+    await indicators(card(live)).last().waitFor();
+    assert.deepEqual(await labels(card(live)),expected);
+    assert.deepEqual(await indicators(card(live)).evaluateAll(nodes=>nodes.map(node=>node.title)),expected);
+    for(const game of [missing,upcoming,finished]){
+      await card(game).waitFor();
+      assert.equal(await indicators(card(game)).count(),0);
+    }
+    if(football){
+      assert.deepEqual(await indicators(card(live)).evaluateAll(nodes=>nodes.map(node=>
+        [node.querySelectorAll('.timeout-dot').length,node.querySelectorAll('.timeout-dot.left').length]
+      )),[[3,2],[3,0]]);
+    }else{
+      assert.deepEqual(await indicators(card(live)).allTextContents(),['TO '+awayRemaining,'TO 0']);
+    }
+
+    const detail=page.locator('#gdmodal');
+    const open=async game=>{
+      await page.evaluate(([lg,id])=>openGame(lg,id),[league,game.id]);
+      await detail.locator('.gdteam').last().waitFor();
+    };
+    await open(live);
+    assert.deepEqual(await labels(detail),expected);
+    if(football){
+      live.competitions[0].situation={awayTimeouts:null,homeTimeouts:1};
+      await page.clock.fastForward(31000);
+      await card(live).getByRole('img',{name:'1 timeout left',exact:true}).waitFor();
+      await page.clock.fastForward(21000);
+      await detail.getByRole('img',{name:'3 timeouts left',exact:true}).waitFor();
+      assert.deepEqual(await labels(detail),['3 timeouts left','1 timeout left']);
+      assert.deepEqual(await labels(card(live)),['1 timeout left']);
+    }else{
+      awayRemaining=1;
+      await page.clock.fastForward(21000);
+      await detail.getByRole('img',{name:'1 timeout left',exact:true}).waitFor();
+      await page.clock.fastForward(11000);
+      await card(live).getByRole('img',{name:'1 timeout left',exact:true}).waitFor();
+      available=false;
+      await page.clock.fastForward(31000);
+      await indicators(card(live)).first().waitFor({state:'detached'});
+      await indicators(detail).first().waitFor({state:'detached'});
+      available=true;
+    }
+    await open(missing);
+    assert.equal(await indicators(detail).count(),0);
+    await open(upcoming);
+    assert.equal(await indicators(detail).count(),0);
+    await open(finished);
+    assert.equal(await indicators(detail).count(),0);
   });
 }
