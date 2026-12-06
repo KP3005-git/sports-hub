@@ -917,29 +917,56 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
  .wall-details:has(.wall-detail + .wall-detail){height:calc(100dvh - 5rem);grid-auto-rows:minmax(21rem,1fr)}
  .wall-details:has(.wall-detail + .wall-detail) .wall-detail{height:auto}
 }
+/* Size the contents against each panel, including when several panels share a row. */
+.wall-detail{container-type:inline-size;--panel-space:clamp(10px,2.6cqi,14px);--panel-text:clamp(.82rem,2.8cqi,.94rem)}
 .wall-detail>:not(.wall-panel-body){flex:none}
-.wall-detail header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px 9px;background:linear-gradient(114deg,#223d60,#14283e 65%,#27405b)}
-.wall-detail header small{color:#b4d9fa;font:750 .68rem system-ui;letter-spacing:.13em;text-transform:uppercase}
-.wall-detail header h3{margin:2px 0;color:#fff;font-size:1.35rem}
-.wall-detail header>div{min-width:0}.wall-detail header select{display:block;margin-top:4px;max-width:100%;font:700 1.15rem system-ui}
+.wall-detail header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px var(--panel-space);background:linear-gradient(114deg,#223d60,#14283e 65%,#27405b)}
+.wall-detail header small{display:block;color:#b4d9fa;font:750 .68rem system-ui;letter-spacing:.1em;text-transform:uppercase}
+.wall-detail header h3{margin:2px 0 0;color:#fff;font-size:clamp(1rem,4cqi,1.25rem);line-height:1.1;overflow-wrap:anywhere}
+.wall-detail header>div{min-width:0}
+.wall-detail header select{display:block;margin-top:3px;max-width:100%;font:700 var(--panel-text) system-ui}
+.wall-detail header button{min-height:30px}
 .wall-target,.wall-game-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;color:#ccdeef;font-size:.83rem}
-.wall-target{margin:0 0 14px}.wall-game-actions{padding:7px 14px;border-top:1px solid #395069}.wall-game-actions button{margin-left:auto}
+.wall-target{margin:0 0 14px}.wall-game-actions{padding:4px var(--panel-space);border-top:1px solid #395069}.wall-game-actions button{margin-left:auto}
 .wall-target select,.wall-detail header select{padding:5px 8px;background:#122238;color:#fff;border:1px solid #526881;border-radius:6px}
 .wall-game-actions label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.wall-picker{display:flex;align-items:center;gap:10px;padding:9px 14px;border-block:1px solid #395069;color:#ccdeef;font-size:.83rem}
-.wall-picker select{flex:1;min-width:0;background:#122238;color:#fff;border:1px solid #526881;padding:7px 10px}
-.wall-rotation{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:7px 14px;border-bottom:1px solid #395069;color:#ccdeef;font-size:.8rem}
-.wall-rotation button,.wall-rotation select{padding:6px 9px;border:1px solid #526881;border-radius:7px;background:#122238;color:#eaf3ff;font:inherit;cursor:pointer}
+.wall-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:5px var(--panel-space);border-block:1px solid #395069;color:#ccdeef;font-size:.78rem}
+.wall-picker{display:flex;align-items:center;flex:1 1 11.5rem;gap:6px;min-width:0}
+.wall-picker select{flex:1;min-width:0}
+.wall-rotation{display:flex;flex:1 1 11.5rem;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0}
+.wall-rotation label{display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+.wall-toolbar :is(button,select){min-height:30px;padding:3px 5px;border:1px solid #526881;border-radius:6px;background:#122238;color:#eaf3ff;font:inherit;cursor:pointer}
+.wall-rotation [data-wall-current]{min-width:0;line-height:1.2;overflow-wrap:anywhere}
 .wall-rotation button{display:inline-flex;align-items:center;gap:7px;font-weight:700}.wall-rotation button:before{content:'';width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
 .wall-rotation button[aria-pressed=true]{color:#bdf5db;border-color:#5caa8a;background:#183b33}.wall-rotation button[aria-pressed=true]:before{background:#70e6b6}
+html.touch .wall-detail :is(header button,header select,.wall-toolbar button,.wall-toolbar select){min-height:40px}
+.wall-panel-body{flex:1;min-height:0;padding:var(--panel-space);overflow:auto;font-size:var(--panel-text);overflow-wrap:anywhere}
+.wall-detail-status:not(:empty){padding:4px var(--panel-space);font-size:var(--panel-text);color:#ffdc94}
 .wall-panel-body .tscroll{max-height:none}
-.wall-panel-body{flex:1;min-height:0;padding:14px;overflow:auto;font-size:.92rem}.wall-detail-status:not(:empty){padding:8px 14px;color:#ffdc94}
-.wall-panel-body .monscore{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.wall-panel-body .monname{font-size:1.06rem}.wall-panel-body .monpts{font-size:clamp(1.85rem,4vw,3.5rem);margin:5px 0}
-.wall-panel-body .monmeta,.wall-panel-body .monsub,.wall-panel-body .monlast,.wall-panel-body .monplay,.wall-panel-body .monrun{font-size:.86rem}
-.wall-panel-body .monclk{font-size:1rem}.wall-panel-body .monlogo{height:34px;width:34px}.wall-panel-body .monkicker{font-size:.75rem;letter-spacing:.07em}
-.wall-panel-body .monplay{grid-template-columns:auto minmax(0,1fr) auto}.wall-panel-body .monplay>b{max-width:7em}
-.wall-panel-body table{font-variant-numeric:tabular-nums}.league-wall .wall-panel-body :is(table.tstats,table.ls),#monboard .wall-panel-body :is(table.tstats,table.ls){display:table;font-size:.82rem}
-.wall-panel-body .gdh,#monboard .wall-panel-body .gdh{font-size:.98rem}.wall-panel-body .monclip,.wall-clip{margin:0}.wall-clip video{display:block;width:100%;max-height:42vh;background:#081221}.wall-clip figcaption{margin-top:6px}
+.wall-panel-body .monscore{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+.wall-panel-body .monname{font-size:clamp(.9rem,3.5cqi,1.06rem)}
+.wall-panel-body .monpts{font-size:clamp(1.6rem,min(8cqi,8dvh),3rem);margin:5px 0}
+.wall-panel-body :is(.monmeta,.monsub,.monlast,.monplay,.monrun){font-size:inherit}
+.wall-panel-body .monclk{font-size:clamp(.9rem,3.5cqi,1.1rem)}
+.wall-panel-body .monlogo,.wall-panel-body .monslogo{width:clamp(20px,6cqi,34px);height:clamp(20px,6cqi,34px);vertical-align:middle}
+.wall-panel-body .monkicker{font-size:.75rem;letter-spacing:.07em}
+.wall-panel-body .monplays,.wall-panel-body .monff{gap:4px}
+.wall-panel-body .monplay{gap:6px;padding:5px 0}
+.wall-panel-body .monplay.sc{padding-inline:5px}
+.wall-panel-body .monff .pts{font-size:clamp(1.2rem,5cqi,1.8rem)}
+.wall-panel-body table{font-variant-numeric:tabular-nums}
+:is(#monboard,#monsetup) .wall-panel-body :is(table.tstats,table.ls){display:table;font-size:inherit}
+:is(#monboard,#monsetup) .wall-panel-body :is(table.tstats,table.ls) :is(th,td){padding:clamp(3px,.7cqi,5px) 6px}
+:is(#monboard,#monsetup) .wall-panel-body .gdh{font-size:clamp(.9rem,3.5cqi,1.05rem);margin-block:0 6px}
+:is(#monboard,#monsetup) .wall-panel-body :is(.empty,.fptxt,.ldr,.ldr b,.pick,.pkleg,.injrow){font-size:inherit}
+:is(#monboard,#monsetup) .wall-panel-body .empty{padding:var(--panel-space);color:#ccdeef;border-color:#52708e}
+:is(#monboard,#monsetup) .wall-panel-body :is(.note,.badge){font-size:.9em}
+:is(#monboard,#monsetup) .wall-panel-body .wpbar{height:clamp(22px,6cqi,32px);font-size:inherit}
+:is(#monboard,#monsetup) .wall-panel-body .wpchart{height:clamp(55px,min(20cqi,16dvh),110px)}
+:is(#monboard,#monsetup) .wall-panel-body .ldr :is(img,.nohs){width:clamp(24px,7cqi,36px);height:clamp(24px,7cqi,36px)}
+.wall-panel-body .wall-clip{margin:0}
+.wall-clip video{display:block;width:100%;max-height:42dvh;background:#081221}
+.wall-clip figcaption{margin-top:6px}
 .wall-games{align-content:start;align-items:start}.wall-card{position:relative;background:linear-gradient(125deg,color-mix(in srgb,var(--away) 19%,#142234),#111b2a 60%,color-mix(in srgb,var(--home) 20%,#101d2d));box-shadow:0 3px 10px #0002}
 .wall-card .wall-team{border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--team) 26%,transparent),transparent 85%);padding-block:2px}.wall-card .wall-team b{letter-spacing:-.035em}
 .wall-card.live .wall-status strong:before{content:'';display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:#6de3b5}
@@ -952,7 +979,12 @@ hub-live-odds .lo-pregame{border-top:1px solid var(--line);padding-top:7px;margi
 .wall-periods{margin-top:6px;overflow:auto}.league-wall .wall-periods table.ls,#monboard .wall-periods table.ls{display:table;width:100%;margin:0;font:650 .65rem system-ui;color:#ccdaeb}
 .league-wall .wall-periods table.ls :is(th,td),#monboard .wall-periods table.ls :is(th,td){padding:1px 3px;color:inherit;text-align:center;font-size:inherit}
 @media(max-width:880px){.wall-layout:has(.wall-detail){grid-template-columns:minmax(0,1fr)}.wall-details:not([hidden]){position:static;grid-row:1;max-height:82dvh}.wall-detail{height:82dvh}}
-@media(max-height:520px){.wall-details:not([hidden]){position:static;max-height:none}.wall-details .wall-detail,.wall-details:has(.wall-detail + .wall-detail) .wall-detail{height:auto}.wall-panel-body{flex:none;box-sizing:border-box;height:62vh;height:62dvh}}
+@media(max-height:520px){
+  .wall-details:not([hidden]){position:static;max-height:none}
+  .wall-detail{--panel-space:8px;--panel-text:.82rem;height:max(15rem,calc(100dvh - 5rem))}
+  .wall-detail header{padding-block:5px}
+  .wall-toolbar{padding-block:4px;font-size:.75rem}
+}
 @media(max-width:600px){.wall-card .wall-open,.wall-card .wall-stats-toggle{padding:5px;font-size:.69rem}.wall-card .wall-open span{display:none}.wall-drive small{font-size:.64rem}}
 
 .nfl-report{margin:12px 0 18px}.nfl-report-head{display:flex;gap:14px;align-items:center;padding:14px 18px;border:1px solid #3b536b;border-radius:12px;background:repeating-linear-gradient(110deg,transparent 0 36px,#ffffff09 36px 38px),linear-gradient(108deg,#12263d,#284b61);color:#fff}
@@ -6994,8 +7026,8 @@ function paintWallDetail(host,panel,game){
     const options=screens.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join('');
     host.innerHTML='<header><div><small>'+esc(LG[panel.lg].short)+' · '+(nfl?'Game Panel '+panel.id:'Game panels')+'</small><h3></h3><select data-wall-game aria-label="Game" hidden></select></div><button type="button" class="btn sm" data-wall-close>Close</button></header>'+
       '<div class="wall-game-actions" hidden><label><input type="checkbox" data-wall-cycle> Rotate games</label><button type="button" class="btn sm" data-wall-remove>Remove game</button></div>'+
-      '<label class="wall-picker">'+(nfl?'Screen':'View')+'<select data-wall-panel>'+(nfl?'<option value="auto">Auto-rotate screens</option><optgroup label="Fixed screen">'+options+'</optgroup>':options)+'</select></label>'+
-      '<div class="wall-rotation">'+(nfl?'<span data-wall-current></span>':'<button type="button" data-wall-rotate aria-label="Auto-rotate game panels"></button>')+'<label>Interval <select data-wall-delay aria-label="Seconds per game panel">'+[8,12,20].map(n=>'<option value="'+n+'">'+n+'s</option>').join('')+'</select></label></div><div class="wall-detail-status" role="status"></div><div class="wall-panel-body"></div>';
+      '<div class="wall-toolbar"><label class="wall-picker">'+(nfl?'Screen':'View')+'<select data-wall-panel>'+(nfl?'<option value="auto">Auto-rotate screens</option><optgroup label="Fixed screen">'+options+'</optgroup>':options)+'</select></label>'+
+      '<div class="wall-rotation">'+(nfl?'<span data-wall-current></span>':'<button type="button" data-wall-rotate aria-label="Auto-rotate game panels"></button>')+'<label>Interval <select data-wall-delay aria-label="Seconds per game panel">'+[8,12,20].map(n=>'<option value="'+n+'">'+n+'s</option>').join('')+'</select></label></div></div><div class="wall-detail-status" role="status"></div><div class="wall-panel-body"></div>';
   }
   const matchup=g=>g.away.abbr+' at '+g.home.abbr;
   const title=host.querySelector('h3'),picker=host.querySelector('[data-wall-game]');
