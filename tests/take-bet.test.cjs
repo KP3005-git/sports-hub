@@ -219,7 +219,7 @@ test('game details shows only matching Social picks with safe source chips', asy
   const unsafe=cards.nth(2);
   assert.match(await unsafe.textContent(),/CourtPending.*2\.5.*-110.*<i>Social source<\/i>.*<em>Reason<\/em>.*<strong>Take<\/strong>/);
   assert.equal(await unsafe.locator('a, h4 b, i, em, strong').count(),0);
-  assert.match(await cards.nth(1).textContent(),/won/);
+  assert.equal(await cards.nth(1).locator('.ptop .badge').textContent(),'Won');
   assert.deepEqual(writes,[]);
 });
 

@@ -1577,7 +1577,7 @@ function normSide(c, lg){
   const rec = Array.isArray(recs) ? (recs.find(x=>x.type==='total'||x.name==='overall'||x.name==='All Splits')||recs[0]) : null;
   const logo = t.logo || (t.logos&&t.logos[0]&&t.logos[0].href) || (LG[lg]&&LG[lg].college&&t.id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${t.id}.png` : '');
   const hex = v=>/^[0-9a-f]{6}$/i.test(String(v||''))?'#'+v:'';
-  return { color:hex(t.color), altColor:hex(t.alternateColor), id:String(t.id||c.id||''), abbr:t.abbreviation||'', name:t.shortDisplayName||t.displayName||t.abbreviation||'TBD', full:t.displayName||t.shortDisplayName||'',
+  return { color:hex(t.color), altColor:hex(t.alternateColor), id:String(t.id||c.id||''), abbr:t.abbreviation||'', name:t.shortDisplayName||t.displayName||t.abbreviation||'TBD', full:t.displayName||t.shortDisplayName||'', nickname:t.name||'', location:t.location||'',
     logo, score:isNaN(n)?null:n, rank:(lg!=='nba'&&r&&r>0&&r<=25)?r:null, record:rec?(rec.summary||rec.displayValue||''):'', homeAway:c.homeAway, winner:!!c.winner };
 }
 function normEvent(e, lg){
@@ -2020,8 +2020,10 @@ async function render(){
       let rows=[];
       try { if(sheetId()) rows=await gvizSheet(sheetId(),'Social Picks'); } catch {}
       if(tok!==TOKEN) return;
-      view.innerHTML=SocialPicks.render(rows,esc);
-      setRefresh([], null);
+      const events=await loadSocialEvents(SocialPicks.parse(rows));
+      if(tok!==TOKEN) return;
+      view.innerHTML=SocialPicks.render(rows,esc,p=>settleSocialPick(p,events.get(p.id)));
+      setRefresh([...new Set(events.values())], () => render());
     }
     else if(TAB==='settings') { renderSettings(view); setRefresh([], null); }
     else if(TAB==='fantasy') await renderFantasy(tok,view);
@@ -2936,11 +2938,32 @@ function gdWeather(d, lg, g){
   const label=g.state==='pre'?'Stadium forecast':'Stadium weather';
   return '<div class="gdweather"><strong>'+label+'</strong> '+(parts.length?parts.map(esc).join(' · '):'Unavailable')+'</div>';
 }
-async function loadGameSocial(host, gameId){
+async function loadGameSocial(host, game){
   try{
-    if(gameId==null || String(gameId).trim()==='' || !sheetId()) return;
-    const rows=await gvizSheet(sheetId(),'Social Picks');
-    if(host.isConnected) host.innerHTML=SocialPicks.renderGame(rows,gameId,esc);
+    const id=sheetId(), modal=GD;
+    if(!id) return;
+    if(modal.socialSheet!==id || !modal.socialRows){
+      modal.socialSheet=id;
+      modal.socialRows=gvizSheet(id,'Social Picks').catch(()=>{
+        if(modal.socialSheet===id) modal.socialRows=null;
+        return [];
+      });
+    }
+    const rows=await modal.socialRows;
+    if(!host.isConnected || sheetId()!==id || modal.last.g!==game) return;
+    const candidates=SocialPicks.parse(rows).filter(p=>!p.eventId && socialMatchup(p,game));
+    const matches=new Set();
+    if(candidates.length){
+      const board=await fetchDayGames(game.lg,candidates[0].date).catch(()=>[]);
+      for(const p of candidates){
+        const games=board.filter(g=>socialMatchup(p,g));
+        if(games.length===1 && games[0].id===game.id) matches.add(p.id);
+      }
+    }
+    if(!host.isConnected || sheetId()!==id || modal.last.g!==game) return;
+    const html=SocialPicks.renderGame(rows,game.id,esc,p=>
+      p.eventId===game.id || matches.has(p.id) ? settleSocialPick(p,game) : p);
+    if(host.socialHTML!==html){ host.innerHTML=html; host.socialHTML=html; }
   }catch{}
 }
 async function openGame(lg, id, opts={}){
@@ -3003,7 +3026,7 @@ async function openGame(lg, id, opts={}){
       ${gdPBP(groups, lg, g, openKeys)}
       <h3 class="gdh">🎬 Highlights</h3>${vids.length?`<div class="hlgrid">${vids.map(x=>hlCardHTML(x,{noDetail:true})).join('')}</div>`:`<div class="empty">No video available${g.state==='pre'?' yet — ESPN posts clips during and after the game':''}.</div>`}`;
     if(oldSocial) $('#gdsocial').replaceWith(oldSocial);
-    else loadGameSocial($('#gdsocial'),g.id);
+    loadGameSocial($('#gdsocial'),g);
     { const nf=$('#gdfield'); if(oldField && nf && oldField.dataset.k===nf.dataset.k) nf.replaceWith(oldField); }
     { const np=$('#gdplayers'); if(np){ np.dataset.h=strHash(playersHTML);
         let el=np; if(oldPl && oldPl.dataset.h===np.dataset.h){ np.replaceWith(oldPl); el=oldPl; }   // unchanged box score: keep the node (no flicker)
@@ -4820,10 +4843,10 @@ const LEGEV = new Map(); // eventId -> normalized event fetched for grading
 function legEvent(leg){ if(leg.final) return snapToEvent(leg); return LEGEV.get(leg.eventId) || EVSTORE.get(leg.eventId) || null; }
 function selName(leg){ if(leg.market==='total') return (leg.selection==='under'?'Under':'Over')+(leg.line!=null?' '+leg.line:''); if(leg.market==='prop') return propBetTitle(leg); return (leg.selectionName||leg.selection)+(leg.market==='spread'&&leg.line!=null?' '+(leg.line>0?'+':'')+leg.line:'')+(leg.market==='moneyline'?' ML':''); }
 // Grade one leg. res: won|lost|push|pending|live|manual
-function gradeLeg(leg){
+function gradeLeg(leg, g=legEvent(leg)){
   if(leg.manual) return {res:leg.manual, badge:'MANUAL: '+leg.manual.toUpperCase(), cls:leg.manual==='won'?'b-g':leg.manual==='lost'?'b-r':'b-n'};
   if(leg.market==='prop' || !leg.eventId) return {res:'manual', badge:'SET RESULT', cls:'b-a', note:'Props are graded manually.'};
-  const g = legEvent(leg); if(!g) return {res:'pending', badge:'LOADING', cls:'b-n'};
+  if(!g) return {res:'pending', badge:'LOADING', cls:'b-n'};
   if(g.state==='pre' || g.home.score==null) return {res:'pending', badge:'PENDING', cls:'b-n', g};
   const home=g.home, away=g.away;
   let metric, note='';
@@ -4845,7 +4868,7 @@ function gradeLeg(leg){
 }
 // Grade a whole slip. Returns status, payout (total returned), pl.
 function gradeBet(b){
-  const lr = (b.legs||[]).map(gradeLeg);
+  const lr = (b.legs||[]).map(leg=>gradeLeg(leg));
   const stake = +b.stake||0;
   let status, payout=null, txt, cls, pushAdj=false;
   if(b.resultOverride){
@@ -5316,6 +5339,81 @@ function gdPicksHTML(g, sum, quickLog=true){
     ${placed.length?`<h3 class="gdh">🎟️ Your bets</h3><div class="pklist">${placed.map(b=>gdPickCard(b,id,g,true,sum)).join('')}</div>`:''}`;
 }
 
+// Social picks use the game score only and never create a wager or persist a grade.
+function socialTeamMatches(team, value){
+  const key=s=>String(s??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const wanted=key(value);
+  return !!wanted && [team.id,team.abbr,team.name,team.full,team.nickname,team.location].some(alias=>key(alias)===wanted);
+}
+function socialMatchup(pick, game){
+  if(pick.league!==game.lg || !Number.isFinite(+game.date)) return false;
+  const easternDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(game.date);
+  if(pick.date!==easternDay) return false;
+  const teams=pick.game.split(/\s*@\s*|\s+(?:at|vs\.?)\s+/i);
+  if(teams.length!==2) return false;
+  const forward=socialTeamMatches(game.away,teams[0]) && socialTeamMatches(game.home,teams[1]);
+  const reverse=socialTeamMatches(game.home,teams[0]) && socialTeamMatches(game.away,teams[1]);
+  return forward!==reverse && (forward || /\s+vs\.?\s+/i.test(pick.game));
+}
+function settleSocialPick(pick, game){
+  const p=game ? {...pick,eventId:game.id} : pick;
+  if(p.result) return p;
+  if(!game) return {...p,status:p.eventId?'Game unavailable':'Needs event ID'};
+  const noContest=/CANCEL|POSTPON|ABANDON|FORFEIT|NO_CONTEST/i.test(game.statusName);
+  if(game.state!=='post' && !noContest) return p;
+  if(p.market==='prop') return {...p,status:'Grade manually'};
+  if(!['moneyline','spread','total'].includes(p.market)) return {...p,status:'Unsupported market'};
+  if(noContest || ![game.home.score,game.away.score].every(Number.isFinite)) return {...p,status:'No final score'};
+
+  const selectionText=p.selection.replace(/−/g,'-');
+  const number='[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)';
+  const suffix=new RegExp('\\s*([+-](?:\\d+(?:\\.\\d+)?|\\.\\d+))$');
+  const total=new RegExp('^(over|under)(?:\\s*('+number+'))?$','i').exec(selectionText);
+  const lineText=(p.line || (p.market==='total' ? total?.[2] : suffix.exec(selectionText)?.[1]) || '').replace(/−/g,'-');
+  if(p.market!=='moneyline' && !new RegExp('^'+number+'$').test(lineText)) return {...p,status:'Check line'};
+  let selection;
+  if(p.market==='total'){
+    selection=total?.[1].toLowerCase();
+    if(!selection) return {...p,status:'Check total selection'};
+  }else{
+    const name=selectionText.replace(suffix,'').replace(/\s+(?:ML|moneyline)$/i,'').trim();
+    const teams=[game.away,game.home].filter(t=>socialTeamMatches(t,name));
+    if(teams.length!==1 || !teams[0].id) return {...p,status:'Check team'};
+    selection=teams[0].id;
+  }
+  const {res}=gradeLeg({eventId:p.eventId,market:p.market,selection,line:Number(lineText)},game);
+  return ['won','lost','push'].includes(res) ? {...p,result:res} : {...p,status:'Grade manually'};
+}
+async function loadSocialEvents(picks){
+  const needsGrade=picks.filter(p=>!p.result);
+  const withId=needsGrade.filter(p=>/^\d+$/.test(p.eventId) && LGS.includes(p.league));
+  const unique=[...new Map(withId.map(p=>[p.league+'|'+p.eventId,p])).entries()];
+  const summaries=new Map(await poolMap(unique,4,async ([key,p])=>{
+    const cached=legEvent(p);
+    if(cached?.lg===p.league && cached.state==='post' &&
+        [cached.home.score,cached.away.score].every(Number.isFinite)) return [key,cached];
+    try{
+      const game=await summaryEvent(p.league,p.eventId);
+      if(game?.id===p.eventId) return [key,game];
+    }catch{}
+    return [key,cached?.lg===p.league ? cached : null];
+  }));
+  const events=new Map();
+  for(const p of needsGrade){
+    const game=summaries.get(p.league+'|'+p.eventId);
+    if(game) events.set(p.id,game);
+  }
+  const unresolved=needsGrade.filter(p=>!events.has(p.id) && LGS.includes(p.league) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.game);
+  const boards=[...new Map(unresolved.map(p=>[p.league+'|'+p.date,p])).entries()];
+  const byDay=new Map((await poolMap(boards,4,async ([key,p])=>[key,await fetchDayGames(p.league,p.date)])).filter(Boolean));
+  for(const p of unresolved){
+    const matches=(byDay.get(p.league+'|'+p.date)||[]).filter(game=>socialMatchup(p,game));
+    if(matches.length===1) events.set(p.id,matches[0]);
+  }
+  return events;
+}
+
 // ---------------- FETCH LEG GAMES ----------------
 async function loadLegGames(){
   const legs = [...DATA.placedBets, ...DATA.recommendations].flatMap(b=>b.legs||[]).filter(l=>l.eventId && !l.final && l.market!=='prop' && LG[l.league]);
@@ -5343,10 +5441,13 @@ function addGameToSlip(evId, lg){
 }
 const GAMESBY = {};
 const gameLoadErrors = new Set();
+async function fetchDayGames(lg, isoDate){
+  const L=LG[lg]; const d = await getJSON(API+L.path+'/scoreboard?'+(L.sb?L.sb+'&':'')+'dates='+isoDate.replace(/-/g,''), 120000);
+  return (d.events||[]).map(e=>normEvent(e,lg)).sort((a,b)=>a.date-b.date);
+}
 async function gamesFor(lg, isoDate){
   const k=lg+isoDate; if(GAMESBY[k]) return GAMESBY[k];
-  const L=LG[lg]; const d = await getJSON(API+L.path+'/scoreboard?'+(L.sb?L.sb+'&':'')+'dates='+isoDate.replace(/-/g,''), 120000);
-  GAMESBY[k] = remember((d.events||[]).map(e=>normEvent(e,lg))).sort((a,b)=>a.date-b.date); return GAMESBY[k];
+  GAMESBY[k] = remember(await fetchDayGames(lg,isoDate)); return GAMESBY[k];
 }
 function syncDraft(){
   const f=$('#slipform'); if(!f||!DRAFT) return;
