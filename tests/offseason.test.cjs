@@ -23,6 +23,7 @@ test('football uses dated preseason, regular, postseason and off-season windows'
   }
   assert.equal(seasonStatus(football,new Date('2026-07-31'),'cfb').nextStart.toISOString(),'2026-08-06T07:00:00.000Z');
   assert.equal(seasonStatus(football,new Date('2027-02-17'),'nfl').nextStart,null);
+  assert.equal(seasonStatus(football,new Date('2027-02-17'),'nfl').offEnds.toISOString(),'2027-08-01T06:59:00.000Z');
   const labeled={...football,calendar:[...football.calendar.slice(0,3),{...football.calendar[3],value:undefined}]};
   assert.equal(seasonStatus(labeled,new Date('2027-02-17'),'cfb').reason,'calendar-window');
 });

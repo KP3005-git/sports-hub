@@ -4109,8 +4109,9 @@ const Offseason=(()=>{
     const window=windows.find(w=>w.start<=now&&now<=w.end);
     const nextStart=firstDay&&firstDay>now?firstDay:
       window?.phase==='off'?active.find(w=>w.start>window.end)?.start||null:null;
+    const offEnds=window?.phase==='off'&&!nextStart?window.end:null;
     if(type==='off'||window?.phase==='off'||outside){
-      return {offseason:true,phase:'off',nextStart,reason:type==='off'?'season-type':window?.phase==='off'?'calendar-window':'outside-season'};
+      return {offseason:true,phase:'off',nextStart,offEnds,reason:type==='off'?'season-type':window?.phase==='off'?'calendar-window':'outside-season'};
     }
     return {offseason:false,phase:window?.phase||type||'regular',nextStart,reason:window?'calendar-window':type?'season-type':firstDay?'calendar-range':'feed-unavailable'};
   }
@@ -4257,7 +4258,7 @@ function paintOffseason(lg,view,state,results){
     <h2 id="offseason-title">${esc(LG[lg].name)} Off-season</h2>
     <span class="badge b-gold">${status.reason==='feed-unavailable'?'Season phase unavailable':seasonPhaseLabels[status.phase]}</span>
     <div class="offseason-dates">
-      <div><strong>Next season start</strong><p>${next?`${offseasonLink(seasonBoardURL(lg),offseasonDate(next))} · ${days} ${days===1?'day':'days'} away`:'Date unavailable in the ESPN calendar.'}</p></div>
+      <div><strong>${next||!status.offEnds?'Next season start':'ESPN off-season window ends'}</strong><p>${next?`${offseasonLink(seasonBoardURL(lg),offseasonDate(next))} · ${days} ${days===1?'day':'days'} away`:status.offEnds?`${offseasonLink(seasonBoardURL(lg),offseasonDate(status.offEnds))} · ${Math.ceil((status.offEnds-Date.now())/864e5)} days away (the exact opener isn't published yet)`:'Date unavailable in the ESPN calendar.'}</p></div>
       ${LG[lg].college?'':`<div><strong>Next ${LG[lg].short} draft</strong><p>${draftSource?offseasonLink(draftSource,offseasonDate(draft)):'Date unavailable from ESPN.'}</p></div>`}
     </div>
     ${offseasonPicksHTML(picks.data)}
