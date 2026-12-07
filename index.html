@@ -1081,6 +1081,22 @@ hub-round-links{position:absolute;inset:0;pointer-events:none;color:color-mix(in
  .btn,.filters button{transition:background-color .14s,border-color .14s,box-shadow .14s}
  .btn:enabled:active,.filters button:enabled:active{transform:translateY(1px)}
 }
+/* Off-season cards use the league panels, badges and filters. */
+.offseason-header h2{margin:0 0 8px}
+.offseason-dates,.historical-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+.offseason-dates{margin-top:12px;align-items:flex-start}
+.offseason-dates p,.offseason-list p{margin:4px 0}
+.offseason-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.offseason-columns .panel{min-width:0;overflow-wrap:anywhere}
+.offseason-columns select{max-width:100%}
+.offseason-list{list-style:none;padding:0 6px 0 0;margin:8px 0;max-height:24rem;overflow:auto}
+.offseason-list:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
+.offseason-list li{border-top:1px solid var(--line);padding:9px 0}
+.offseason-list time{display:block;margin-top:3px}
+.offseason-list .badge+time{display:inline;margin-left:6px}
+@media(max-width:700px){
+ .offseason-columns{grid-template-columns:minmax(0,1fr);gap:0}
+}
 .league-view-nav,.tourney-switch{gap:5px;max-width:100%}
 .league-view-nav button,.tourney-switch button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:7px 12px;border-radius:9px;line-height:1.15}
 .league-view-nav svg,.tourney-switch svg{width:17px;height:17px;flex:none;pointer-events:none}
@@ -1247,7 +1263,7 @@ const FANTASY_YAHOO = { passYd:0.04, passTD:4, passInt:-1, rushYd:0.1, rushTD:6,
   fg0_19:3, fg20_29:3, fg30_39:3, fg40_49:4, fg50:5, pat:1,
   dstSack:1, dstInt:2, dstFR:2, dstTD:6, dstSafety:2, dstBlock:2, pa0:10, pa1_6:7, pa7_13:4, pa14_20:1, pa21_27:0, pa28_34:-1, pa35:-4 };
 const FANTASY_PRESETS = { 'yahoo-half':{label:'Yahoo default (Half-PPR)', v:FANTASY_YAHOO}, 'yahoo-ppr':{label:'Yahoo PPR (1 per rec)', v:Object.assign({},FANTASY_YAHOO,{rec:1})}, 'yahoo-std':{label:'Yahoo Standard (0 per rec)', v:Object.assign({},FANTASY_YAHOO,{rec:0})} };
-const SETTINGS_DEFAULTS = { defaultBook:'FanDuel', unitSize:null, sheetId:SHEET_ID, fantasyPreset:'yahoo-half', fantasyScoring:Object.assign({},FANTASY_YAHOO) };
+const SETTINGS_DEFAULTS = { offseason:{}, defaultBook:'FanDuel', unitSize:null, sheetId:SHEET_ID, fantasyPreset:'yahoo-half', fantasyScoring:Object.assign({},FANTASY_YAHOO) };
 // Real placed-bet history seeded on first open (not demo data).
 const SEED_BETS = [{
   id:'fd-20261017-cfb-3leg', kind:'placed', source:'sheet', boosted:true, date:'2026-10-17', book:'FanDuel', betType:'parlay',
@@ -1370,9 +1386,9 @@ const plClass = n=>n>0?'pl-pos':n<0?'pl-neg':'';
 function showErr(m){ const e=$('#err'); if(!m){e.style.display='none';return;} e.style.display='block'; e.textContent='⚠ '+m; }
 
 const JC = new Map();  // fetch cache: url -> {t, data}
-async function getJSON(url, maxAge=0){
+async function getJSON(url, maxAge=0, signal){
   const c = JC.get(url); if(c && (maxAge<0 || Date.now()-c.t < maxAge)) return c.data;
-  const r = await fetch(url + (url.includes('?')?'&':'?') + '_=' + Date.now(), {cache:'no-store'});
+  const r = await fetch(url + (url.includes('?')?'&':'?') + '_=' + Date.now(), {cache:'no-store',signal});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const d = await r.json(); JC.set(url,{t:Date.now(),data:d}); return d;
 }
@@ -1992,11 +2008,19 @@ function parseHash(){
   if(!h.length) return null;
   if(h[0]==='records') h[0]='blitz';   // #records = Pick records (internal id stays 'blitz' so old links keep working)
   const tabs=['mine','bets','blitz','social','settings','fantasy','highlights','monitor','injuries','ladders',...LGS];
-  if(tabs.includes(h[0])){ if(h[1]&&FILTERS[h[1]]&&LGS.includes(h[0])) pref.set('filter.'+h[0],h[1]); return h[0]; }
-  if(FILTERS[h[0]]){ const lg=pref.get('lastLeague','cfb'); pref.set('filter.'+lg,h[0]); return lg; }   // Blitz-style #live
+  if(tabs.includes(h[0])){
+    if(LGS.includes(h[0])){
+      if(h[1]&&FILTERS[h[1]]) pref.set('filter.'+h[0],h[1]);
+      leagueViews[h[0]]=h[1]==='offseason'?'offseason':h[1]&&FILTERS[h[1]]?'scores':undefined;
+    }
+    return h[0];
+  }
+  if(FILTERS[h[0]]){ const lg=pref.get('lastLeague','cfb'); pref.set('filter.'+lg,h[0]); leagueViews[lg]='scores'; return lg; }   // Blitz-style #live
   return null;
 }
-function setHash(){ if($('#teammodal')) return; const h = LGS.includes(TAB) ? `#${TAB}/${filterFor(TAB)}` : '#'+TAB; if(location.hash!==h) history.replaceState(null,'',h); }
+function setHash(){ if($('#teammodal')) return; const mode=leagueViews[TAB];
+  const suffix=mode==='scores'?'/'+filterFor(TAB):mode==='offseason'?'/offseason':'';
+  const h='#'+TAB+(LGS.includes(TAB)?suffix:''); if(location.hash!==h) history.replaceState(null,'',h); }
 function go(tab){
   if(typeof closeTeam==='function') closeTeam({fromHash:true});
   if(typeof closeRoster==='function') closeRoster();
@@ -4060,9 +4084,219 @@ document.addEventListener('change',event=>{
   syncScoreSize();
 });
 const leagueViews = {};
+// ---------------- OFF-SEASON PURE HELPERS ----------------
+const Offseason=(()=>{
+  const phases={1:'pre',2:'regular',3:'post',4:'off'};
+  function date(value){
+    if(typeof value!=='string' || !value.trim()) return null;
+    const parsed=new Date(value);
+    return Number.isFinite(+parsed)?parsed:null;
+  }
+  function seasonStatus(leagueObj, now, lgKey){
+    const season=leagueObj?.season;
+    const type=phases[Number(season?.type?.type)];
+    const calendar=Array.isArray(leagueObj?.calendar)?leagueObj.calendar:[];
+    const football=lgKey==='cfb'||lgKey==='nfl';
+    const windows=football?calendar.flatMap(entry=>{
+      const start=date(entry?.startDate), end=date(entry?.endDate);
+      const phase=/off[ -]*season/i.test(entry?.label||'')?'off':phases[Number(entry?.value)];
+      return start&&end&&start<=end&&phase?[{start,end,phase}]:[];
+    }):[];
+    const active=windows.filter(w=>w.phase!=='off').sort((a,b)=>a.start-b.start);
+    const firstDay=football?active[0]?.start||date(season?.startDate):calendar.map(date).filter(Boolean).sort((a,b)=>a-b)[0];
+    const end=football&&active.length?Math.max(...active.map(w=>+w.end)):date(season?.endDate);
+    const outside=(firstDay&&now<firstDay)||(end&&now>end);
+    const window=windows.find(w=>w.start<=now&&now<=w.end);
+    const nextStart=firstDay&&firstDay>now?firstDay:
+      window?.phase==='off'?active.find(w=>w.start>window.end)?.start||null:null;
+    const offEnds=window?.phase==='off'&&!nextStart?window.end:null;
+    if(type==='off'||window?.phase==='off'||outside){
+      return {offseason:true,phase:'off',nextStart,offEnds,reason:type==='off'?'season-type':window?.phase==='off'?'calendar-window':'outside-season'};
+    }
+    return {offseason:false,phase:window?.phase||type||'regular',nextStart,reason:window?'calendar-window':type?'season-type':firstDay?'calendar-range':'feed-unavailable'};
+  }
+
+  const overrides={auto:'Auto',off:'Force off-season',in:'Force in-season'};
+  function applyOverride(status, lg, settings, query){
+    const mode=query.get('season')==='in'?'in':
+      (query.get('offseason')||'').split(',').includes(lg)?'off':settings?.[lg];
+    if(mode==='off') return {...status,offseason:true,phase:'off',reason:'override'};
+    if(mode==='in') return {...status,offseason:false,phase:status.phase==='off'?'regular':status.phase,reason:'override'};
+    return status;
+  }
+
+  function sourceURL(value){
+    if(typeof value!=='string'||!/^https?:\/\//i.test(value)) return '';
+    try { return new URL(value).href; } catch { return ''; }
+  }
+  const keywords={
+    moves:/\b(trades?|traded|trad(?:e|ing) block|sign(?:s|ed|ing|ings)?|re-sign\w*|waiv\w*|releases?|released|acquir\w*|retir\w*|free agenc\w*|free agents?|roster moves?|transfers?|portal)\b/i,
+    coaching:/\b(coach(?:es|ing)?|coordinators?|coach(?:ing)? staff)\b/i,
+    draft:/\b(draft\w*|combine|pro day)\b/i,
+    portal:/\b(portal|transfer\w*|recruit\w*|commits?|committed|commitment|decommit\w*|signing day)\b/i
+  };
+  function parseNews(feed){
+    if(!Array.isArray(feed?.articles)) return [];
+    return feed.articles.flatMap(item=>{
+      const url=sourceURL(item?.links?.web?.href);
+      if(!url||typeof item?.headline!=='string'||/^(recap|media)$/i.test(item.type)) return [];
+      const description=typeof item.description==='string'?item.description:'';
+      const categories=Object.keys(keywords).filter(key=>keywords[key].test(item.headline+' '+description));
+      return [{url,headline:item.headline,description,categories,date:date(item.published)}];
+    }).sort((a,b)=>b.date-a.date);
+  }
+  function parseTransactions(feed){
+    if(!Array.isArray(feed?.transactions)) return [];
+    return feed.transactions.flatMap(item=>{
+      const when=date(item?.date);
+      if(!when||typeof item?.description!=='string'||!item.description.trim()) return [];
+      const team=item.team;
+      return [{date:when,description:item.description,teamId:String(team?.id??''),
+        teamName:team?.displayName||team?.abbreviation||''}];
+    }).sort((a,b)=>b.date-a.date);
+  }
+  function nextDraft(feeds, now){
+    return feeds.map(feed=>date(feed?.startDate)).filter(start=>start&&start>now).sort((a,b)=>a-b)[0]||null;
+  }
+
+  return {seasonStatus,overrides,applyOverride,parseNews,parseTransactions,sourceURL,nextDraft};
+})();
+// ---------------- OFF-SEASON VIEW ----------------
+const {seasonStatus, overrides:seasonOverrides, applyOverride, parseNews, parseTransactions, sourceURL, nextDraft}=Offseason;
+const seasonQuery=new URLSearchParams(location.search);
+const SEASON_CACHE_MS=30*60e3, OFFSEASON_CACHE_MS=10*60e3;
+const seasonBoards={}, offseasonPanels={};
+function offseasonMode(lg){
+  return applyOverride(seasonStatus(seasonBoards[lg]?.league,new Date(),lg),lg,DATA.settings.offseason,seasonQuery);
+}
+function leagueView(lg){
+  return leagueViews[lg]||(offseasonMode(lg).offseason?'offseason':'scores');
+}
+const seasonBoardURL=lg=>API+LG[lg].path+'/scoreboard?limit=1';
+function seasonBoard(lg){
+  const previous=seasonBoards[lg];
+  if(previous && Date.now()-previous.checked<SEASON_CACHE_MS) return previous.pending;
+  const board=seasonBoards[lg]={checked:Date.now(),league:previous?.league};
+  board.pending=offseasonFeed(seasonBoardURL(lg),SEASON_CACHE_MS)
+    .then(result=>{ board.league=result.data?.leagues?.[0]; });
+  return board.pending;
+}
+async function offseasonFeed(url,maxAge=OFFSEASON_CACHE_MS){
+  try{
+    const data=await getJSON(url,maxAge,AbortSignal.timeout(10000));
+    return {data,url,updated:JC.get(url).t};
+  }catch{ return {}; }
+}
+function historicalBanner(lg){
+  if(leagueView(lg)==='offseason'||!offseasonMode(lg).offseason) return '';
+  const season=seasonBoards[lg]?.league?.season;
+  const label=season?.displayName||season?.year;
+  return `<aside class="panel historical-banner"><strong>Historical view · ${label?esc(label)+' season':'Last season'}</strong>
+    <button class="btn sm" data-league-view="offseason">Back to Off-season</button></aside>`;
+}
+const offseasonCategories=[['all','All'],['moves','Moves'],['coaching','Coaching'],['draft','Draft'],['portal','Portal & recruiting']];
+const seasonPhaseLabels={pre:'Preseason',regular:'Regular season',post:'Postseason',off:'Off-season'};
+const offseasonDate=date=>fmt(date,{month:'short',day:'numeric',year:'numeric'});
+function offseasonLink(url,title){
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`;
+}
+function offseasonNewsHTML(lg,feed,category){
+  const chips=offseasonCategories.filter(([key])=>key!=='portal'||LG[lg].college);
+  return `<h3>League news</h3><p class="note">Topics matched by keyword. Game recaps and media are hidden.</p>
+    <div class="filters" role="group" aria-label="News topics">${chips.map(([key,label])=>
+      `<button class="${key===category?'on':''}" data-offseason-topic="${key}" aria-pressed="${key===category}">${esc(label)}</button>`).join('')}</div>
+    <ul class="offseason-list" tabindex="0" aria-label="Off-season headlines">${parseNews(feed).filter(item=>category==='all'||item.categories.includes(category)).map(item=>
+      `<li><strong>${offseasonLink(item.url,item.headline)}</strong>${item.date?`<time class="note">${esc(offseasonDate(item.date))}</time>`:''}
+      ${item.description?`<p>${esc(item.description)}</p>`:''}</li>`).join('')||`<li class="note">${Array.isArray(feed?.articles)?'No headlines for this topic.':'ESPN news is unavailable.'}</li>`}</ul>`;
+}
+function offseasonMovesHTML(lg,pages,state){
+  if(LG[lg].college) return '<h3>Player moves</h3><p class="note">ESPN has no college transactions feed; showing keyword-matched headlines.</p>';
+  const rows=pages.flatMap(result=>parseTransactions(result.data)).sort((a,b)=>b.date-a.date);
+  const teams=new Map(rows.filter(row=>row.teamId&&row.teamName).map(row=>[row.teamId,row.teamName]));
+  const names=[...teams].sort((a,b)=>a[1].localeCompare(b[1]));
+  const source='https://www.espn.com/'+lg+'/transactions';
+  const seen=new Set();
+  const visible=rows.filter(row=>{
+    const key=JSON.stringify([+row.date,row.teamId,row.description]);
+    if(seen.has(key)||state.team&&state.team!==row.teamId) return false;
+    seen.add(key);
+    return true;
+  });
+  const last=pages.at(-1)?.data;
+  const failed=pages.some(({data})=>!Array.isArray(data?.transactions)&&data?.count!==0);
+  return `<h3>Player moves</h3>
+    <label class="f">Team <select data-offseason-team><option value="">All teams</option>
+      ${names.map(([id,name])=>`<option value="${esc(id)}" ${id===state.team?'selected':''}>${esc(name)}</option>`).join('')}</select></label>
+    <ul class="offseason-list" tabindex="0" aria-label="Player transactions">${visible.map(row=>`<li><span class="badge b-gold">${esc(row.teamName||'League')}</span>
+      <time class="note">${esc(offseasonDate(row.date))}</time><p>${offseasonLink(source,row.description)}</p></li>`).join('')||
+      `<li class="note">${failed?'No transactions could be shown.':'No transactions for this selection.'}</li>`}</ul>
+    ${failed?'<p class="note" role="status">An ESPN transactions page could not be loaded.</p>':''}
+    ${failed||state.pages<Number(last?.pageCount)?`<button class="btn sm" data-offseason-more>${failed?'Retry transactions':'Load more'}</button>`:''}
+    <p class="note">Free-agent listings are unavailable from ESPN.</p>`;
+}
+function offseasonPicksHTML(feed){
+  if(!Array.isArray(feed?.picks)||!feed.picks.length) return '';
+  const picks=feed.picks.flatMap(pick=>{
+    const athlete=pick?.athlete;
+    const links=Array.isArray(athlete?.links)?athlete.links:[];
+    const url=sourceURL(links.find(link=>sourceURL(link?.href))?.href);
+    const name=athlete?.displayName||athlete?.fullName;
+    return url&&name?[`<li>${offseasonLink(url,name)}${pick.overall?` · Pick ${esc(pick.overall)}`:''}</li>`]:[];
+  });
+  return picks.length?`<h4>Draft picks</h4><ul>${picks.join('')}</ul>`:'<p class="note">ESPN draft picks lack linkable details.</p>';
+}
+function paintOffseason(lg,view,state,results){
+  const [news,picks,...rest]=results;
+  const drafts=rest.slice(0,state.draftYears);
+  const draft=nextDraft(drafts.map(result=>result.data),new Date());
+  const draftSource=draft&&drafts.find(result=>Date.parse(result.data?.startDate)===+draft)?.url;
+  const status=offseasonMode(lg);
+  const next=status.nextStart;
+  const days=next?Math.ceil((next-Date.now())/864e5):0;
+  const updated=Math.max(0,...results.map(result=>result.updated||0));
+  view.innerHTML=leagueViewButtons(lg)+`<section class="panel offseason-header" aria-labelledby="offseason-title">
+    <h2 id="offseason-title">${esc(LG[lg].name)} Off-season</h2>
+    <span class="badge b-gold">${status.reason==='feed-unavailable'?'Season phase unavailable':seasonPhaseLabels[status.phase]}</span>
+    <div class="offseason-dates">
+      <div><strong>${next||!status.offEnds?'Next season start':'ESPN off-season window ends'}</strong><p>${next?`${offseasonLink(seasonBoardURL(lg),offseasonDate(next))} · ${days} ${days===1?'day':'days'} away`:status.offEnds?`${offseasonLink(seasonBoardURL(lg),offseasonDate(status.offEnds))} · ${Math.ceil((status.offEnds-Date.now())/864e5)} days away (the exact opener isn't published yet)`:'Date unavailable in the ESPN calendar.'}</p></div>
+      ${LG[lg].college?'':`<div><strong>Next ${LG[lg].short} draft</strong><p>${draftSource?offseasonLink(draftSource,offseasonDate(draft)):'Date unavailable from ESPN.'}</p></div>`}
+    </div>
+    ${offseasonPicksHTML(picks.data)}
+    <p class="note">Last updated · ${updated?esc(fmtStamp(new Date(updated))):'ESPN feeds unavailable'}</p>
+    </section><div class="offseason-columns">
+      <section class="panel" data-offseason-moves>${offseasonMovesHTML(lg,rest.slice(state.draftYears),state)}</section>
+      <section class="panel" data-offseason-news>${offseasonNewsHTML(lg,news.data,state.topic)}</section>
+    </div>`;
+}
+async function renderOffseason(lg,tok,view){
+  setRefresh([],null);
+  $('#cnt').textContent=LG[lg].short+' · Off-season';
+  if(!view.querySelector('#offseason-title')||view.dataset.offseasonLeague!==lg){
+    view.innerHTML=leagueViewButtons(lg)+'<p role="status">Loading off-season updates…</p>';
+  }
+  view.dataset.offseasonLeague=lg;
+  const state=offseasonPanels[lg]??={topic:'all',team:'',pages:1};
+  const base=API+LG[lg].path;
+  const pro=!LG[lg].college;
+  const rawYear=Number(seasonBoards[lg]?.league?.season?.year);
+  const years=pro&&Number.isInteger(rawYear)&&rawYear>0?[rawYear,rawYear+1]:[];
+  state.draftYears=years.length;
+  const results=await Promise.all([
+    offseasonFeed(base+'/news?limit=50'),
+    pro?offseasonFeed(base+'/draft'): {},
+    ...years.map(year=>offseasonFeed(`https://sports.core.api.espn.com/v2/sports/${LG[lg].sport}/leagues/${LG[lg].espnSlug}/seasons/${year}/draft`)),
+    ...Array.from({length:pro?state.pages:0},(_,index)=>offseasonFeed(base+'/transactions?limit=100&page='+(index+1)))
+  ]);
+  if(tok!==TOKEN) return;
+  state.results=results;
+  state.checked=Date.now();
+  paintOffseason(lg,view,state,results);
+  RT=setTimeout(()=>{ if(tok===TOKEN && !document.hidden) render(); },OFFSEASON_CACHE_MS);
+}
+
 function leagueViewIcon(view){
   const paths={
-    scores:'M2 12h4l3-7 5 14 3-7h5',league:'M4 20v-6h4v6zm6 0V5h4v15zm6 0V9h4v11z',
+    offseason:'M4 5h16v15H4zM4 9h16M8 3v4m8-4v4',scores:'M2 12h4l3-7 5 14 3-7h5',league:'M4 20v-6h4v6zm6 0V5h4v15zm6 0V9h4v11z',
     divisions:'M12 3v6M5 15V9h14v6M2 16h6v5H2zm14 0h6v5h-6z',conferences:'M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5',
     cup:'M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 2v6m-5 2h10',
     playoffs:'M3 3v5h5V3m-5 13v5h5v-5m0-10h5v12H8m5-6h8',
@@ -4072,15 +4306,16 @@ function leagueViewIcon(view){
   return '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[view]+'"/></svg>';
 }
 function leagueViewButtons(lg){
-  const selected = leagueViews[lg] || 'scores';
+  const selected = leagueView(lg);
   const options = LG[lg].college ? [['scores','Scores'],['poll','AP Top 25']] :
     [['scores','Scores'],['league','League standings'],...(lg==='nba' ? [['conferences','East / West'],['cup','NBA Cup']] : [['divisions','Divisions']])];
   if(lg==='nfl')options.push(['teamstats','Team stats']);
   if(lg==='cfb' || lg==='nfl') options.push(['playoffs','Playoff picture']);
   options.push(['compare','Compare teams']);
   if(lg==='cbb') options.push(['bubble','Bubble Watch']);
+  options.push(['offseason','Off-season']);
   return '<div class="filters league-view-nav" role="group" aria-label="League view">'+options.map(([id,label])=>
-    `<button type="button" data-league-view="${id}" aria-pressed="${id===selected}" class="${id===selected?'on':''}">${leagueViewIcon(id)}${label}</button>`).join('')+'</div>'+(['league','divisions','poll','playoffs','conferences','cup'].includes(selected)?'<button class="btn sm" data-pick-compare="1">Select two teams to compare</button><span role="status" id="compare-prompt"></span>':'');
+    `<button type="button" data-league-view="${id}" aria-pressed="${id===selected}" class="${id===selected?'on':''}">${leagueViewIcon(id)}${label}</button>`).join('')+'</div>'+historicalBanner(lg)+(['league','divisions','poll','playoffs','conferences','cup'].includes(selected)?'<button class="btn sm" data-pick-compare="1">Select two teams to compare</button><span role="status" id="compare-prompt"></span>':'');
 }
 function leagueTable(headers, rows){
   return `<div class="league-scroll" tabindex="0"><table class="league-table"><thead><tr>${headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
@@ -4660,7 +4895,11 @@ async function renderLeagueBoard(lg,tok,view){
   }
 }
 async function renderLeague(lg, tok, view){
-  if(leagueViews[lg] && leagueViews[lg]!=='scores') return renderLeagueBoard(lg,tok,view);
+  await seasonBoard(lg);
+  if(tok!==TOKEN) return;
+  const mode=leagueView(lg);
+  if(mode==='offseason') return renderOffseason(lg,tok,view);
+  if(mode!=='scores') return renderLeagueBoard(lg,tok,view);
   if(view.dataset.scoreLeague!==lg || !view.querySelector('.navbar')) view.innerHTML=leagueViewButtons(lg)+'<p role="status">Loading scores…</p>';
   view.dataset.scoreLeague=lg;
   const L=LG[lg], vs=VS[lg];
@@ -6428,6 +6667,11 @@ function renderSettings(view){
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:800"><input type="checkbox" id="setwatch" ${watchOn()?'checked':''}> Suggest a game to watch</label>
       <p class="note">One score card per tab gets an accent outline and a “Watch this” label: the closest live game, or the best upcoming matchup. Finals are skipped. Saved on this device.</p>
     </div>
+    <div class="panel"><h3>Off-season</h3>
+      ${LGS.map(lg=>`<label class="f">${esc(LG[lg].name)}<select data-season-override="${lg}">
+        ${Object.entries(seasonOverrides).map(([value,label])=>`<option value="${value}" ${S.offseason?.[lg]===value?'selected':''}>${label}</option>`).join('')}
+      </select></label>`).join('')}
+    </div>
     <div class="panel"><h3>⭐ My Teams</h3><p class="note">Search ESPN's team lists. Favorites get pinned to the top of each league tab, highlighted, and show up in the My Teams view.</p>
       ${LGS.map(lg=>`<div style="margin:10px 0"><div class="note" style="font-weight:800;color:var(--gold2)">${LG[lg].icon} ${esc(LG[lg].name)}</div>
         <div class="chips" style="margin:5px 0">${(DATA.myTeams[lg]||[]).map(t=>`<span class="chip">${t.logo?teamLogoBtn(lg, t.id, t.logo):''}${esc(t.name)}<button data-rmteam="${lg}|${esc(t.id)}" title="Remove">✕</button></span>`).join('')||'<span class="note">none yet</span>'}</div>
@@ -7998,7 +8242,7 @@ document.addEventListener('click', async ev=>{
       if(token===TOKEN)$('#view [data-nba-standings][aria-pressed="true"]')?.focus({preventScroll:true});
     });
   }
-  if((v=a('league-view'))!==null && LGS.includes(TAB)){ comparePick=null; leagueViews[TAB]=v; return render(); }
+  if((v=a('league-view'))!==null && LGS.includes(TAB)){ comparePick=null; leagueViews[TAB]=v; setHash(); return render(); }
   if((v=a('theme-accent'))!==null){ if(!THEME_ACCENTS.includes(v)) return; const th=themeRead(); th.accent=v; themeApply(th,true); return; }
   if((v=a('theme-scope'))!==null){ if(v!=='title'&&v!=='app') return; const th=themeRead(); th.scope=v; themeApply(th,true); return; }
   if(a('pick-compare')!==null){
@@ -8025,7 +8269,27 @@ document.addEventListener('click', async ev=>{
     if(b){ b.setAttribute('aria-expanded', next?'false':'true'); b.setAttribute('aria-label', next?'Expand sidebar':'Collapse sidebar'); b.title=next?'Expand sidebar':'Collapse sidebar'; }
     return;
   }
-  if((v=a('tab'))!==null) return go(v);
+  if((v=a('tab'))!==null){
+    if(LGS.includes(v)&&v!==TAB) delete leagueViews[v];
+    return go(v);
+  }
+  if((v=a('offseason-topic'))!==null){
+    const state=offseasonPanels[TAB];
+    state.topic=v;
+    const news=$('[data-offseason-news]');
+    news.innerHTML=offseasonNewsHTML(TAB,state.results[0].data,v);
+    news.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    return;
+  }
+  if(t.closest('[data-offseason-more]')){
+    const state=offseasonPanels[TAB];
+    if(state.loading) return;
+    state.loading=true;
+    t.closest('[data-offseason-more]').disabled=true;
+    if(state.results.slice(2+state.draftYears).every(({data})=>Array.isArray(data?.transactions)||data?.count===0)) state.pages++;
+    try{ await render(); } finally { state.loading=false; }
+    return;
+  }
   if((v=a('wall-open'))!==null){
     const g=leagueWall.feeds.get(leagueWall.league)?.games.find(game=>game.id===v);
     if(!g)return;
@@ -8120,7 +8384,7 @@ document.addEventListener('click', async ev=>{
   if((v=a('gdscoring'))!==null){ pref.set('gd.scoring',v); if(GD) openGame(GD.lg, GD.id); return; }
   if((v=a('hlf'))!==null){ const [g,k]=v.split(':'); pref.set('hl.'+g,k); return render(); }
   if((v=a('hlrefresh'))!==null){ HL.force=true; return render(); }
-  if((v=a('f'))!==null && t.closest('#filters,#pickhidden')){ pref.set('filter.'+TAB,v); setHash(); return render(); }
+  if((v=a('f'))!==null && t.closest('#filters,#pickhidden')){ if(LGS.includes(TAB)) leagueViews[TAB]='scores'; pref.set('filter.'+TAB,v); setHash(); return render(); }
   if((v=a('nav'))!==null && t.tagName==='BUTTON'){ return navLeague(TAB,v); }
   if((v=a('jump'))!==null) return navLeague(TAB,'jump',v);
   if((v=a('addslip'))!==null){ return addGameToSlip(v, t.closest('[data-addslip]').dataset.lg); }
@@ -8165,6 +8429,20 @@ document.addEventListener('click', async ev=>{
 });
 document.addEventListener('change', ev=>{
   const t=ev.target, d=t.dataset;
+  if(LGS.includes(d.seasonOverride)&&Object.hasOwn(seasonOverrides,t.value)){
+    DATA.settings.offseason={...DATA.settings.offseason,[d.seasonOverride]:t.value};
+    delete leagueViews[d.seasonOverride];
+    saveData();
+    return;
+  }
+  if(t.hasAttribute('data-offseason-team')){
+    const state=offseasonPanels[TAB];
+    state.team=t.value;
+    const moves=$('[data-offseason-moves]');
+    moves.innerHTML=offseasonMovesHTML(TAB,state.results.slice(2+state.draftYears),state);
+    moves.querySelector('select').focus({preventScroll:true});
+    return;
+  }
   if(t.hasAttribute('data-compare-side')){
     const pair=compareSelections[TAB],i=Number(d.compareSide);
     if(pair[1-i]===t.value)pair[1-i]=pair[i];
@@ -8273,6 +8551,10 @@ document.addEventListener('visibilitychange', ()=>{
     return;
   }
   if(TAB==='monitor'){ monWakeSync(); monRefresh(); return; }
+  if(LGS.includes(TAB)&&leagueView(TAB)==='offseason'&&$('#offseason-title')){
+    const updated=offseasonPanels[TAB]?.checked||0;
+    if(Date.now()-updated<OFFSEASON_CACHE_MS) return;
+  }
   if(LGS.concat(['mine','bets','blitz','fantasy','injuries','ladders']).includes(TAB) && !$('#slipform')) render();
 });
 
@@ -8282,6 +8564,7 @@ if(!storageBlocked){
 { const b=document.getElementById('docktoggle'), collapsed=document.documentElement.classList.contains('dock-collapsed');
   if(b){ b.setAttribute('aria-expanded', collapsed?'false':'true'); b.setAttribute('aria-label', collapsed?'Expand sidebar':'Collapse sidebar'); b.title=collapsed?'Expand sidebar':'Collapse sidebar'; } }
 const startTeam=teamFromHash();
+LGS.forEach(seasonBoard);
 go(parseHash() || pref.get('tab','mine'));
 try{ ladderDemoApply(); }catch(_){}
 if(startTeam){ history.replaceState({hubTeam:0}, '', '#team/'+startTeam.lg+'/'+startTeam.id); openTeam(startTeam.lg, startTeam.id, {fromHash:true}); }

@@ -7,19 +7,29 @@ GitHub Pages serves `index.html` from the `main` branch (folder `/`). That file 
 > **Rebranded (Oct 20, 2026):** the site is **Sports Hub**. It was "Game Day HQ" and, before that, "BLITZ ⚡ Sports Hub". The shared picks area (Blitz + Court) is the **🎯 Picks Desk**. The per-pick analyst tags (⚡ Blitz / 🏀 Court) and the All / Blitz / Court selector still name the individual analyst. The tab id `blitz` / `#records` link, and every localStorage key are unchanged, so saved teams, bets, layouts and settings carry over.
 
 A personal, season-long scoreboard and bet tracker for **College Football, Men's College Basketball, NFL and NBA**.
-It's a single file, `index.html`. No server, no account, no install, and nothing is published anywhere.
+Open `index.html` with its companion scripts. No app server, account, or install is required.
 
 ## Open a local copy
-1. Copy `index.html` anywhere on your computer (Desktop is fine).
+1. Keep `index.html` and `social-picks.js` together when copying the app.
 2. Double-click it to open it in Chrome, Edge, Firefox or Safari. You need an internet connection, because scores come live from ESPN's free public feed.
 3. Bookmark it. Links like `index.html#cfb/live`, `#nba`, `#bets` and `#mine` open straight to a tab or filter. The short `#live` link also works.
 
 Tabs: **⭐ My Teams · CFB · CBB · NFL · NBA · Bets · Settings**
 - CFB and NFL go **by week**: ◀ ▶, a week dropdown, a date picker, and "This week". CBB and NBA go **by day**: the arrows skip to the next or previous day with games, and there's a date picker and "Today".
 - Nothing is hardcoded. It always opens on the current week or today, so it works all season and keeps working next season.
-- Off-season and no-game days say so, with a button to jump to the next game day or opening day.
+- No-game days on Scores offer a jump to the next game day or opening day when available.
 - It auto-refreshes every 30s **only while a game is live** (halftime, end of a quarter, OT and delays all count as live). Otherwise it waits until the next start time.
 - Alerts and filters: upset alerts, close-game alerts, RED ZONE, down and distance, possession 🏈, TV network, and filter buttons with counts (All / Live / Upcoming / Final / Alerts / Top 25 / ⭐ Mine). Your filter is remembered for each league.
+
+## Off-season
+
+CFB, CBB, NFL, and NBA tabs open on **Off-season** when ESPN shows the league outside its season. Scores, standings and rankings remain in the league view bar with a **Historical view** banner. During the season, Scores opens by default and the Off-season button is available in the same bar. Explicit score links such as `#nfl/live` still open Scores.
+
+**Settings → Off-season** has an Auto, Force off-season, or Force in-season selector for each league. For previews, add `?offseason=nfl,nba#nba` or `?season=in#nba` to the page URL. These query options take precedence over Settings and are never saved.
+
+ESPN's current scoreboard provides the season type and calendar. Football uses preseason, regular-season, and postseason windows. Basketball uses the first game day through the season end date. ESPN scoreboard errors default to in-season. The season metadata is checked on load and cached for 30 minutes.
+
+All four leagues use ESPN news, with keyword filters for moves, coaching, drafts, and college portal and recruiting news. NFL and NBA also use ESPN transactions and draft feeds for player moves and upcoming draft dates. The college tabs use news for player moves because ESPN has no college transactions feed. Free-agent listings are unavailable. The off-season view shows which data is missing and when its feeds last updated.
 
 ## Rearrange cards (drag and drop)
 Grab the small **⠿⠿ handle** at the top of any card and drag it, with a mouse or a finger. This works on every league tab (your teams, favorite players, all games), in My Teams, and for Live & Open bet slips.
