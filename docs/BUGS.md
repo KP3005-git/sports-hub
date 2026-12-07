@@ -9,3 +9,7 @@ These apply to every change in this repo, and to the same kind of work on our ot
 5. CI must pass, including the existing `tests/` suite and the 390px phone check (no page-level horizontal overflow, no console errors). Tables and other intentional scroll areas are allowed. ESPN and sheet requests are mocked so the check does not hit live services.
 
 Tracker: [Bug tracker and prevention plan](https://cursor.com/canvas/store-034aae02-b207-48f2-ade5-31c86b612f3a/25029b30-1686-497a-91de-c987b89dd390).
+
+## Post-mortems
+
+- **#84 (mobile layout, including desktop responsiveness)**. The native horizontal scrollbar and the passive overflow indicator sat below the game log, so Picks Desk cards and tall logs could put both below the modal viewport. PR #70 tested at 390px and missed desktop reachability and mouse dragging.
