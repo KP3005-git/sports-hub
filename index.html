@@ -1155,6 +1155,85 @@ html:not([data-score-size="auto"]) .monscore{grid-template-columns:minmax(0,1fr)
  .player-layout{grid-template-columns:minmax(225px,.8fr) minmax(0,1.35fr);gap:20px}
  .player-bio{padding:6px}
 }
+/* === Glass surfaces (glassmorphism skill) === */
+:root {
+  --surface-fill: rgba(22,27,36,.66);
+  --dialog-fill: var(--surface-fill);
+  --dialog-scrim: var(--scrim);
+  --surface-rim: rgba(255,255,255,.18);
+}
+.glassbg {
+  background:
+    radial-gradient(900px 520px at 50% 42%, rgba(18,48,110,.45), transparent 68%),
+    radial-gradient(680px 440px at 18% 88%, rgba(22,63,145,.28), transparent 72%),
+    radial-gradient(620px 400px at 86% 96%, rgba(59,39,120,.24), transparent 72%);
+}
+:is(.g,.panel,.kpi,.pick,.hl,.navbar,.syncbar,.injbar,.parlay,.ladderbox,.brchart,
+    .ancard,.tprow,.mrow,.rcard,.tgame,.gdfield,.gdsit,.monlist,.mbox), .tnews a {
+  background: var(--surface-fill);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+.g.fav,.g.ffg,.g.fav.ffg,.injbar.warn,.phone-scores:not(.score-wall) .g[data-ev] {
+  background: var(--surface-fill);
+}
+:is(.g,.tprow,.mrow,.rcard,.tgame) {
+  -webkit-backdrop-filter: blur(9px) saturate(140%);
+  backdrop-filter: blur(9px) saturate(140%);
+}
+/* Preserve game status edges and glows. Other state styles keep their specificity. */
+:is(.g:where(:not(.live,.close,.upset,.watch,.fav,.ffg)),.panel,.kpi,.pick,.hl,
+    .navbar,.syncbar,.injbar,.parlay,.ladderbox,.brchart,.ancard,.tprow,.mrow,
+    .rcard,.tgame,.gdfield,.gdsit,.monlist,.mbox), .tnews a {
+  border-color: var(--surface-rim);
+  box-shadow: 0 8px 24px rgba(0,0,0,.32), inset 1px 1px 0 rgba(255,255,255,.17),
+              inset -1px -1px 0 rgb(var(--accent-rgb) / .14);
+}
+.modal { background: var(--dialog-scrim); }
+.modal .mbox { background: var(--dialog-fill); }
+@media (max-width:640px) {
+  :root { --dialog-fill: rgba(22,27,36,.90); }
+}
+/* Nested surfaces share their parent's frost, including rows inside dialogs. */
+:where(header,.dock,.g,.panel,.kpi,.pick,.hl,.navbar,.syncbar,.injbar,.parlay,
+       .ladderbox,.brchart,.ancard,.tprow,.mrow,.rcard,.tgame,.tnews a,.gdfield,
+       .gdsit,.monlist,.mbox)
+:is(.g,.panel,.kpi,.pick,.hl,.navbar,.syncbar,.injbar,.parlay,.ladderbox,.brchart,
+    .ancard,.tprow,.mrow,.rcard,.tgame,.tnews a,.gdfield,.gdsit,.monlist,.mbox) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The new surfaces have no transitions or animations to disable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --surface-fill: #121820;
+    --dialog-fill: #121820;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --surface-fill: #121820;
+    --dialog-fill: #121820;
+    --dialog-scrim: #0b0d12;
+    --surface-rim: rgba(255,255,255,.48);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface-fill: #121820;
+    --dialog-fill: #121820;
+    --dialog-scrim: #0b0d12;
+  }
+  .dock,header {
+    background: #0c1018;
+  }
+  :is(.g,.panel,.kpi,.pick,.hl,.navbar,.syncbar,.injbar,.parlay,.ladderbox,.brchart,
+      .ancard,.tprow,.mrow,.rcard,.tgame,.tnews a,.gdfield,.gdsit,.monlist,.mbox) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* === end glass === */
 </style>
 </head>
 <body>
