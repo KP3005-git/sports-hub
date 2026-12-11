@@ -5420,7 +5420,7 @@ function hitCount(value, line, side, final){
   }
   if(!over) return {chip:'Hitting', cls:'b-g', locked:false};
   const more=Math.max(0, ln-value);
-  return {chip: more>0 && more<=30 ? 'Needs '+hitNum(more)+' more' : 'Not hitting', cls:'b-a', locked:false};
+  return {chip: more>0 ? 'Needs '+hitNum(more)+' more' : 'Not hitting', cls:'b-a', locked:false};
 }
 function hitAssess(leg, g, sum){
   const blank={chip:'Pending', cls:'b-n', progress:'', detail:'', box:'', locked:false};
