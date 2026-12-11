@@ -93,7 +93,7 @@ test('game details: live Jordan Mason over 50.5 at 15 yds shows "Needs 35.5 more
   assert.ok(await picks.getByText('Needs 10.5 more').count()>=1);
   assert.equal(await picks.getByText('Not hitting',{exact:true}).count(),0);
   assert.match(await picks.innerText(),/Jordan Mason 15 \/ 50\.5/);
-  const folder='/workspace/sports-hub-notes/needs-more';
+  const folder=process.env.NEEDS_MORE_SHOTS||join(__dirname,'../docs/screenshots/needs-more');
   mkdirSync(folder,{recursive:true});
   await picks.scrollIntoViewIfNeeded();
   await page.screenshot({path:join(folder,'after-390-live-prop-gap-over-30.png'),animations:'disabled'});
