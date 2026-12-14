@@ -5663,6 +5663,17 @@ async function gdLoadPickLegs(id){ // other legs of parlays on this game: fetch 
   await Promise.all(uniq.map(async l=>{ try{ const g=await summaryEvent(l.league, l.eventId); if(g) LEGEV.set(String(l.eventId), g); }catch(_){ } }));
   return true;
 }
+function noBetPassHTML(rows){
+  if(!rows.length) return '';
+  return `<section aria-label="No-bet passes"><h3>No-bet passes</h3><div class="pklist">${rows.map(b=>
+    `<article class="pick v-pass" data-no-bet-pass="${esc(b.id)}"><div class="pktop"><span class="badge b-n">PASS</span> <b>${esc(b.game)}</b> <span class="note">${esc(b.date)} · $0 staked</span></div><p class="note">${esc(b.oddsNote||b.notes)}</p></article>`
+  ).join('')}</div></section>`;
+}
+function noBetPassesForGame(g, rows){
+  if(!g.name || !g.date || !Number.isFinite(+g.date)) return [];
+  const gameDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(g.date);
+  return rows.filter(b=>b.noBet && b.date===gameDay && b.game.toLowerCase()===g.name.trim().toLowerCase());
+}
 function gdPicksHTML(g, sum, quickLog=true){
   const id = String(g.id), ord = b=>[VERDICTS.indexOf(b.verdict)<0?9:VERDICTS.indexOf(b.verdict), (b.legs||[]).length>1?1:0];
   const recs = betsForEvent(DATA.recommendations, id).sort((a,b)=>{ const x=ord(a), y=ord(b); return x[0]-y[0] || x[1]-y[1]; });
@@ -5673,6 +5684,7 @@ function gdPicksHTML(g, sum, quickLog=true){
   const ans=analystsIn(recs);
   return `<h3 class="gdh" id="gdpickh" title="Picks Desk: Blitz (football) &amp; Court (basketball)">🎯 Picks Desk <span class="note" style="letter-spacing:0;text-transform:none">${recs.length?`${esc(ans.join(' & '))} · ${recs.length} on this game`:'Blitz &amp; Court'}</span></h3>${hint}
     ${recs.length?`<div class="pklist">${recs.map(b=>gdPickCard(b,id,g,false,sum,quickLog)).join('')}</div>`:'<div class="empty">No Picks Desk picks (Blitz &amp; Court) for this game.</div>'}
+    ${noBetPassHTML(noBetPassesForGame(g,DATA.recommendations))}
     ${placed.length?`<h3 class="gdh">🎟️ Your bets</h3><div class="pklist">${placed.map(b=>gdPickCard(b,id,g,true,sum)).join('')}</div>`:''}`;
 }
 
@@ -5957,13 +5969,15 @@ async function renderBets(tok, view){
   // render immediately from snapshots/cache, then refresh live legs
   const draw = ()=>{
     const placed=[...DATA.placedBets].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
-    const recs=[...DATA.recommendations].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const entries=[...DATA.recommendations].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const recs=entries.filter(b=>!b.noBet);
     const A=aggregate(placed);
     const open=placed.filter(b=>gradeBet(b).status==='open'), recent=placed.filter(b=>gradeBet(b).status!=='open').slice(0,2);
     const recA=aggregate(recs.filter(r=>r.verdict==='Consider').map(r=>Object.assign({},r,{stake:1})));
     view.innerHTML = `
       <h2>🎟️ Bet Tracker</h2>
       ${syncBarHTML()}
+      ${noBetPassHTML(entries.filter(b=>b.noBet))}
       <div class="kpis">
         <div class="kpi"><span>Record (W-L-P)</span><b>${A.w}-${A.l}-${A.p}</b><span class="note">${A.open} open</span></div>
         <div class="kpi"><span>Total staked</span><b>${money(A.staked)}</b>${units(A.staked)}</div>
@@ -6062,7 +6076,7 @@ function brRows(allAnalysts){ // all recs with grade, day, leagues, analyst — 
   const lg=pref.get('br.lg','all'), rg=pref.get('br.range','all'), an=pref.get('br.an','all');
   const today=isoDay(new Date()), back=n=>{ const d=new Date(); d.setDate(d.getDate()-n); return isoDay(d); };
   const from = rg==='7d'?back(6) : rg==='30d'?back(29) : rg==='season'?(new Date().getMonth()>=7?new Date().getFullYear():new Date().getFullYear()-1)+'-08-01' : '0000';
-  return DATA.recommendations.map(b=>({b, gr:recGrade(b), day:recDay(b), lgs:recLeagues(b), an:analystOf(b)}))
+  return DATA.recommendations.filter(b=>!b.noBet).map(b=>({b, gr:recGrade(b), day:recDay(b), lgs:recLeagues(b), an:analystOf(b)}))
     .filter(x=>(lg==='all'||x.lgs.includes(lg)) && x.day>=from && x.day<=(rg==='all'?'9999':today) && (allAnalysts||an==='all'||anKey(x.an)===an));
 }
 function brCallStat(calls, v){ const it=calls.filter(x=>!v||x.b.verdict===v), c=it.filter(x=>x.gr.res==='lost').length, wr=it.filter(x=>x.gr.res==='won').length;
@@ -6578,7 +6592,18 @@ async function ladderDemoApply(){
 }
 function rowToBet(r, kind){
   const id=sStr(r.id); if(!id) throw new Error('missing id');
-  const legs=parseLegs(r.legs); if(!legs.length) throw new Error('no legs');
+  const legs=parseLegs(r.legs);
+  // An explicit game-level Pass is informational, not a priced pick or ticket.
+  const noBet=kind==='rec' && /^pass$/i.test(sStr(r.verdict)) && !legs.length &&
+    !sStr(r.bet_type) && !sStr(r.odds) && !sStr(r.result_override) &&
+    !sStr(r.closing_odds) && !sStr(r.ladder) && sStr(r.notes);
+  if(noBet){
+    const notes=sStr(r.notes);
+    const game=sStr(r.game)||notes.split(/,\s*(?=\d{1,2}:\d{2})|\.(?:\s|$)/,1)[0];
+    return {id, kind, source:'sheet', sheetRow:r._row, date:sStr(r.date), verdict:'Pass',
+      noBet:true, game, notes, oddsNote:sStr(r.odds_note), odds:null, stake:null, legs:[], analyst:sStr(r.analyst)||null};
+  }
+  if(!legs.length) throw new Error('no legs');
   legs.forEach((l,i)=>{ if(!LG[l.league]) throw new Error(`leg ${i+1}: league must be cfb/cbb/nfl/nba`); if(!MARKETS[l.market]) throw new Error(`leg ${i+1}: bad market`); });
   const odds=sNum(r.odds); if(!validOdds(odds)) throw new Error('odds must be American, e.g. 262 or -110');
   const b={ id, kind, source:'sheet', sheetRow:r._row, date:sStr(r.date), book:sStr(r.sportsbook)||'FanDuel',
