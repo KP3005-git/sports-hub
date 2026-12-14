@@ -234,3 +234,25 @@ for(const socialMode of ['missing','offline','ok']){
     assert.equal(await page.locator('#gdpicks').isVisible(),true);
   });
 }
+
+test('a game-level pass with no odds displays on the phone without becoming a bet',async t=>{
+  const pass={id:'fixture-game-pass',date:'2026-12-14',sportsbook:'FanDuel',
+    bet_type:'',odds:null,verdict:'Pass',legs:'[]',analyst:'Dot',
+    notes:'Pittsburgh Steelers at Jacksonville Jaguars, 8:15 PM ET. Game-level Pass, 0u / $0.',
+    odds_note:'FanDuel Indiana odds could not be verified.'};
+  const {page,writes}=await fixture(t,{phone:true,pick:pass});
+  await page.goto(app+'#bets');
+  const card=page.locator('[data-no-bet-pass="'+pass.id+'"]');
+  await card.waitFor();
+  assert.match(await card.innerText(),/Pittsburgh Steelers at Jacksonville Jaguars/);
+  assert.match(await card.innerText(),/PASS[\s\S]*\$0 staked/);
+  assert.equal(await card.getByRole('button').count(),0);
+  assert.deepEqual(await page.evaluate(row=>{
+    const b=rowToBet(row,'rec');
+    const g={name:b.game,date:new Date('2026-12-15T01:15:00Z')};
+    return {matches:noBetPassesForGame(g,[b]).length, gameCard:gdPicksHTML({...g,id:'401873123'},null).includes(row.id),
+      otherDate:noBetPassesForGame({...g,date:new Date('2026-12-16T01:15:00Z')},[b]).length,
+      graded:brRows(true).some(x=>x.b.id===b.id)};
+  },pass),{matches:1,gameCard:true,otherDate:0,graded:false});
+  assert.deepEqual(writes,[]);
+});
