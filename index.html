@@ -5670,9 +5670,10 @@ function noBetPassHTML(rows){
   ).join('')}</div></section>`;
 }
 function noBetPassesForGame(g, rows){
-  if(!g.name || !g.date || !Number.isFinite(+g.date)) return [];
+  const name=g.name || (g.away?.full && g.home?.full ? `${g.away.full} at ${g.home.full}` : '');
+  if(!name || !g.date || !Number.isFinite(+g.date)) return [];
   const gameDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(g.date);
-  return rows.filter(b=>b.noBet && b.date===gameDay && b.game.toLowerCase()===g.name.trim().toLowerCase());
+  return rows.filter(b=>b.noBet && b.date===gameDay && b.game.toLowerCase()===name.trim().toLowerCase());
 }
 function gdPicksHTML(g, sum, quickLog=true){
   const id = String(g.id), ord = b=>[VERDICTS.indexOf(b.verdict)<0?9:VERDICTS.indexOf(b.verdict), (b.legs||[]).length>1?1:0];
