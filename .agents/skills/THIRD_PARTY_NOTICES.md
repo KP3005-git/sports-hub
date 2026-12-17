@@ -1,26 +1,49 @@
 # Third-party notices
 
-These skill folders are plain-file copies. They are not plugins. Each skill also has a local `agents/openai.yaml`, added so Codex and Cursor discover it the same way as the skills already in this directory. That file is not from upstream.
+These skill folders are plain-file copies. They are not plugins. Some skill folders also have a local `agents/openai.yaml`, added so Codex and Cursor discover it the same way as the skills already in this directory. That file is not from upstream. The Matt Pocock skills instead carry the `agents/openai.yaml` shipped upstream.
 
 None of the skills below tell an agent to merge, push to `main`, or rewrite history. No instruction line was removed.
 
 ## Matt Pocock
 
-The skill folders `grill-with-docs`, `handoff`, `pr`, and `prototype` are copied from Matt Pocock's skills repository.
+The 27 stable skill folders from Matt Pocock's skills repository (all of `skills/engineering/` and `skills/productivity/`, matching the skills listed in its plugin manifest) are copied here.
 
 - Source: https://github.com/mattpocock/skills
-- Commit: `bbadaa631c37af594e5a05c9cefacd9956136b18`
+- Commit: `61703f8f71d668e40369940cc95e0d758d02e67b`
 - License: MIT
 - Copyright (c) 2026 Matt Pocock
 
 Paths copied from that commit:
 
+- `skills/engineering/ask-matt`
+- `skills/engineering/diagnosing-bugs`
 - `skills/engineering/grill-with-docs`
-- `skills/engineering/pr`
+- `skills/engineering/triage`
+- `skills/engineering/improve-codebase-architecture`
+- `skills/engineering/setup-matt-pocock-skills`
+- `skills/engineering/tdd`
+- `skills/engineering/to-spec`
+- `skills/engineering/to-tickets`
+- `skills/engineering/wayfinder`
+- `skills/engineering/implement`
+- `skills/engineering/implement-spec`
 - `skills/engineering/prototype`
+- `skills/engineering/research`
+- `skills/engineering/domain-modeling`
+- `skills/engineering/codebase-design`
+- `skills/engineering/code-review`
+- `skills/engineering/pr`
+- `skills/engineering/retro`
+- `skills/engineering/wizard`
+- `skills/productivity/grill-me`
+- `skills/productivity/grilling`
 - `skills/productivity/handoff`
+- `skills/productivity/teach`
+- `skills/productivity/to-questionnaire`
+- `skills/productivity/wait-what`
+- `skills/productivity/writing-for-agents`
 
-`pr/SKILL.md` has one added line for this repository: phone-width before/after screenshots are required, and the agent must never merge; Kaelen approves merges. Every other file in those four skills is verbatim from the commit above.
+`pr/SKILL.md` has one added line for this repository: phone-width before/after screenshots are required, and the agent must never merge; Kaelen approves merges. Every other file in these skills is verbatim from the commit above, including each skill's upstream `agents/openai.yaml`.
 
 The Summary section of `pr` is credited to Dex Horthy's `show-me` skill. See `pr/CREDITS.md`.
 
