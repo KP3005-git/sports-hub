@@ -6,3 +6,7 @@ Append-only. Newest entries go at the bottom. Format: `## [YYYY-MM-DD] <operatio
 
 - Created `wiki/index.md` and `wiki/log.md`, and added the wiki schema to `AGENTS.md`, following Karpathy's LLM Wiki pattern.
 - Installed all 27 stable Matt Pocock skills (engineering and productivity) in `.agents/skills/` and `.cursor/skills/`, keeping the repo's `pr` rule (phone-width screenshots, agents never merge).
+
+## [2026-12-18] ingest | Player game breakdown
+
+- Added the player game breakdown modal and documented ESPN play attribution, supported leagues, and missing-feed behavior in [player-game-breakdown.md](player-game-breakdown.md).

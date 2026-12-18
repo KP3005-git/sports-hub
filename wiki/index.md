@@ -13,7 +13,7 @@ Persistent project context for Sports Hub, maintained by agents under the rules 
 
 - [log.md](log.md) — append-only chronological log of wiki changes.
 
-_No topic pages yet. Add `wiki/<topic>.md` pages as the project grows, and list each one here with a one-line summary._
+- [player-game-breakdown.md](player-game-breakdown.md) — game detail player modal, ESPN play attribution, and efficiency metrics.
 
 ## Key repo docs
 

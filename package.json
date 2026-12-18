@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "test:phone": "node --test tests/phone-390.test.cjs"
+    "test:phone": "node --test tests/phone-390.test.cjs tests/player-breakdown-ui.test.cjs"
   },
   "engines": {
     "node": ">=22"
