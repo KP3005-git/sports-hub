@@ -3145,6 +3145,7 @@ async function loadGameSocial(host, game){
     const id=sheetId(), modal=GD;
     if(!id) return;
     if(modal.socialSheet!==id || !modal.socialRows){
+      if(host.socialHTML===undefined) host.innerHTML='<div class="gd-social note" role="status">Loading social picks…</div>';
       modal.socialSheet=id;
       modal.socialRows=gvizSheet(id,'Social Picks').catch(()=>{
         if(modal.socialSheet===id) modal.socialRows=null;
@@ -3166,7 +3167,10 @@ async function loadGameSocial(host, game){
     const html=SocialPicks.renderGame(rows,game.id,esc,p=>
       p.eventId===game.id || matches.has(p.id) ? settleSocialPick(p,game) : p);
     if(host.socialHTML!==html){ host.innerHTML=html; host.socialHTML=html; }
-  }catch{}
+  }catch{}finally{
+    // Only the latest render owns the status on this reused host.
+    if(GD?.last?.g===game && host.socialHTML===undefined) host.replaceChildren();
+  }
 }
 async function openGame(lg, id, opts={}){
   if(!LG[lg]||!id) return;
@@ -3207,6 +3211,8 @@ async function openGame(lg, id, opts={}){
     if(openKeys && groups[0] && groups[0].key!==firstKey) openKeys.add(groups[0].key);   // a new drive/period started: open it
     const oldSocial = $('#gdsocial'), oldField = $('#gdfield'), oldPl = $('#gdplayers'), plScroll = oldPl ? new Map([...oldPl.querySelectorAll('.pscroll')].map(x=>[x.dataset.psk, x.scrollLeft])) : null;
     me.last = {d, lg, g, groups};
+    // Start the read before drawing so the first render can show progress.
+    const picksSync=syncSheet();
     injAddSummary(lg, d);
     const playersHTML = gdPlayersHTML(d, lg, g), restoreTakeFocus=takeFocus();
     holdDockScroll();
@@ -3238,7 +3244,7 @@ async function openGame(lg, id, opts={}){
     if(g.state==='in' || (g.state==='pre' && +g.date<=Date.now())) me.timer=setTimeout(()=>{ if(GD===me){ if(DRAG) return; openGame(lg,id,{refresh:true}); } }, GD_REFRESH_MS);
     me.data={groups:groups.length, state:g.state};
     { const c=INJ[lg]; if(!c || !c.tried || Date.now()-Date.parse(c.tried)>=(c.err?INJ_RETRY:INJ_TTL)) injEnsure([lg]).then(()=>{ if(GD===me) injRefreshSoon(); }); }
-    syncSheet().then(()=>gdLoadPickLegs(id)).then(()=>{ if(GD!==me) return; refreshGamePicks(); const lad=$('#gdladder'); if(lad) lad.innerHTML=ladderSectionHTML(g); }).catch(()=>{});   // throttled (20 s); picks update in place
+    picksSync.then(()=>gdLoadPickLegs(id)).then(()=>{ if(GD!==me) return; refreshGamePicks(); const lad=$('#gdladder'); if(lad) lad.innerHTML=ladderSectionHTML(g); }).catch(()=>{});   // throttled (20 s); picks update in place
   }catch(e){ if(GD===me) $('#gdbody').innerHTML=`<div class="empty">Could not load this game from ESPN (${esc(e.message)}).</div>`; }
 }
 document.addEventListener('keydown', e=>{
@@ -5761,13 +5767,18 @@ function gdPicksHTML(g, sum, quickLog=true){
   const id = String(g.id), ord = b=>[VERDICTS.indexOf(b.verdict)<0?9:VERDICTS.indexOf(b.verdict), (b.legs||[]).length>1?1:0];
   const recs = betsForEvent(DATA.recommendations, id).sort((a,b)=>{ const x=ord(a), y=ord(b); return x[0]-y[0] || x[1]-y[1]; });
   const placed = betsForEvent(DATA.placedBets, id);
+  const passes = noBetPassesForGame(g,DATA.recommendations);
   const st = DATA.sheetSync;
+  const loading = quickLog && sheetId() && !st;
   const hint = sheetId() && st && st.ok===false
     ? `<div class="syncbar warn pkhint">⚠ Couldn't load the Picks Desk sheet. Share it by link (Viewer) so picks show up.${st.at?` <span class="note">Showing cached picks from ${esc(fmtStamp(st.at))}.</span>`:''} <a href="${esc(sheetURL())}" target="_blank" rel="noopener">Open sheet ↗</a></div>` : '';
   const ans=analystsIn(recs);
   return `<h3 class="gdh" id="gdpickh" title="Picks Desk: Blitz (football) &amp; Court (basketball)">🎯 Picks Desk <span class="note" style="letter-spacing:0;text-transform:none">${recs.length?`${esc(ans.join(' & '))} · ${recs.length} on this game`:'Blitz &amp; Court'}</span></h3>${hint}
-    ${recs.length?`<div class="pklist">${recs.map(b=>gdPickCard(b,id,g,false,sum,quickLog)).join('')}</div>`:'<div class="empty">No Picks Desk picks (Blitz &amp; Court) for this game.</div>'}
-    ${noBetPassHTML(noBetPassesForGame(g,DATA.recommendations))}
+    ${recs.length?`<div class="pklist">${recs.map(b=>gdPickCard(b,id,g,false,sum,quickLog)).join('')}</div>`:
+      passes.length?'':
+      loading?'<div class="empty" role="status">Loading picks from the sheet…</div>':
+      '<div class="empty">No Picks Desk picks (Blitz &amp; Court) for this game.</div>'}
+    ${noBetPassHTML(passes)}
     ${placed.length?`<h3 class="gdh">🎟️ Your bets</h3><div class="pklist">${placed.map(b=>gdPickCard(b,id,g,true,sum)).join('')}</div>`:''}`;
 }
 
@@ -6090,7 +6101,9 @@ async function renderBets(tok, view){
       <p class="note">CLV = closing line value: (your decimal odds ÷ closing decimal odds − 1). Positive means you beat the close. Closing odds are entered by you. Auto-grading covers moneyline, spread and total legs tied to an ESPN game; props and anything unusual use the manual Result picker. The sportsbook's settlement is always official.</p>`;
     $('#cnt').textContent = `Bets: ${placed.length} placed · ${A.open} open · ${recs.length} Picks Desk recs`;
   };
-  draw();
+  if(sheetId() && !DATA.sheetSync && !DATA.placedBets.length && !DATA.recommendations.length && !DRAFT){
+    view.innerHTML='<h2>🎟️ Bet Tracker</h2>'+syncBarHTML();
+  }else draw();
   if(DRAFT) refreshFormGames();
   await syncSheet(); if(tok!==TOKEN) return;
   if(!$('#slipform')) draw();
@@ -6250,7 +6263,9 @@ function renderBlitzRecordView(view){
   $('#cnt').textContent = `Picks Desk records (${anName}): ${S.w}-${S.l}-${S.p} Consider · ${CA.c}/${CA.c+CA.wr} calls right`;
 }
 async function renderBlitzRecord(tok, view){
-  renderBlitzRecordView(view);
+  if(sheetId() && !DATA.sheetSync && !DATA.recommendations.length){
+    view.innerHTML='<h2>🎯 Picks Desk records</h2>'+syncBarHTML();
+  }else renderBlitzRecordView(view);
   await syncSheet(); if(tok!==TOKEN) return; renderBlitzRecordView(view);
   const games=await loadLegGames(); if(tok!==TOKEN) return; renderBlitzRecordView(view);
   setRefresh(games, ()=>render());
@@ -6746,7 +6761,7 @@ async function syncSheet(force, maxAge=20000){
 function syncBarHTML(){
   if(!sheetId()) return `<div class="syncbar warn">No Google Sheet set — bets are local only. Add the sheet ID in ⚙️ Settings.</div>`;
   const st=DATA.sheetSync; const link=`<a href="${esc(sheetURL())}" target="_blank" rel="noopener">Open sheet ↗</a> <button class="btn sm" data-syncnow="1">↻ Sync now</button>`;
-  if(!st) return `<div class="syncbar">⏳ Syncing from Google Sheet… ${link}</div>`;
+  if(!st) return `<div class="syncbar" role="status">⏳ Syncing from Google Sheet… ${link}</div>`;
   const warn = (st.warnings||[]).length ? ` <span class="badge b-a" title="${esc(st.warnings.join('\n'))}">${st.warnings.length} row(s) skipped</span>` : '';
   if(st.ok) return `<div class="syncbar ok" id="syncbar">🟢 <b>Synced from Google Sheet</b> · ${esc(fmtStamp(st.at))} · ${st.placed} placed · ${st.recs} recs${warn} ${link}</div>${(st.warnings||[]).length?`<div class="note" style="margin:-6px 0 10px">${st.warnings.map(esc).join('<br>')}</div>`:''}`;
   return `<div class="syncbar warn" id="syncbar">⚠ Couldn't reach the Google Sheet (${esc(st.error)}). Showing cached copy${st.at?' from '+esc(fmtStamp(st.at)):' (never synced)'}. ${link}</div>`;
