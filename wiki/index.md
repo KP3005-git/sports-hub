@@ -12,6 +12,7 @@ Persistent project context for Sports Hub, maintained by agents under the rules 
 ## Wiki pages
 
 - [log.md](log.md) — append-only chronological log of wiki changes.
+- [picks-loading.md](picks-loading.md) — sheet loading, cached picks, and empty states in game details, Bets, and Picks Desk records.
 
 - [player-game-breakdown.md](player-game-breakdown.md) — game detail player modal, ESPN play attribution, and efficiency metrics.
 
