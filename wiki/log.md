@@ -18,3 +18,7 @@ Append-only. Newest entries go at the bottom. Format: `## [YYYY-MM-DD] <operatio
 ## [2026-12-27] fix | Keep Picks Desk results visible during re-syncs (#96)
 
 - [Picks Desk](picks-loading.md) treated every active sheet read as an initial load. It now checks for a completed sync, including a failure. The regression tests hold a second sync open across game details, Social, Bets, and Picks Desk records.
+
+## [2026-12-30] feature | Live College Football Playoff picture (#98)
+
+- Added the [2026–27 CFP bracket](cfp.md) to the CFB Playoff picture with live scores, advancement, game details and collapsible committee rankings. Documented the verified bowl paths and saved [phone and desktop screenshots](../docs/screenshots/cfp-live/).

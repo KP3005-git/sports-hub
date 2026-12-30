@@ -296,3 +296,110 @@ test('NBA East, West and League standings fit at 390px and use the right ESPN st
   await clickView('West');
   await checkView('Western Conference', 15);
 });
+
+async function cfpPhone(t, feed, {rankingsFail=false}={}) {
+  const page = await browser.newPage({
+    viewport: {width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block',
+  });
+  t.after(() => page.close());
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/rankings')) {
+      return route.fulfill({status: rankingsFail ? 503 : 200, json:require('./fixtures/cfp-rankings.json')});
+    }
+    if (url.pathname.endsWith('/scoreboard')) {
+      if (url.searchParams.get('seasontype') === '3' && url.searchParams.get('dates') === '2026'
+          && url.searchParams.get('groups') === '80' && url.searchParams.get('limit') === '300') {
+        return route.fulfill(feed(url, route.request()));
+      }
+      return route.fulfill({json:{events:[]}});
+    }
+    if (url.pathname.endsWith('/summary')) return route.fulfill({json:{header:{}}});
+    return url.origin === new URL(app).origin ? route.continue() : route.abort();
+  });
+  await page.clock.install();
+  await page.goto(app+'#cfb', {waitUntil:'domcontentloaded'});
+  await page.locator('[data-league-view="playoffs"]').click();
+  return page;
+}
+
+test('390px CFP playoff picture fits every round and opens ESPN game details', async t => {
+  const page = await cfpPhone(t, () => ({json:require('./fixtures/cfp-season.json')}));
+  const picker = page.locator('.cfp-board select');
+  await picker.waitFor();
+  assert.equal(await picker.inputValue(), '1');
+  assert.equal(await page.locator('.cfp-game').count(),11);
+  const details = page.locator('.cfp-board details');
+  await details.locator('summary').click();
+  assert.equal(await details.locator('tbody tr').count(),25);
+  assert.match(await details.locator('tbody tr').nth(11).innerText(), /USC/);
+  for (const [i, count] of [4,4,2,1].entries()) {
+    await picker.selectOption(String(i));
+    assert.equal(await page.locator('.cfp-game:visible').count(),count);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),390);
+  }
+  await picker.selectOption('0');
+  const game = page.locator('.cfp-game').first();
+  const request = page.waitForRequest(r => r.url().includes('/summary?event='+require('./fixtures/cfp-season.json').events[3].id));
+  await game.tap();
+  await request;
+  assert.ok(await page.locator('[role=dialog][aria-label="Game details"]').isVisible());
+});
+
+test('390px synthetic CFP live updates preserve view state, retry a failure, and stop after Final', async t => {
+  // Synthetic changes to the Dec 30 feed only for this clock-driven test.
+  const season = structuredClone(require('./fixtures/cfp-season.json'));
+  const fiesta = season.events[2].competitions[0];
+  fiesta.status = {period:2,displayClock:'4:12',type:{state:'in'}};
+  const requests = [];
+  const page = await cfpPhone(t, (url, request) => {
+    requests.push(url.searchParams.get('_'));
+    return requests.length === 2 ? {status:503,json:{}} : {json:season};
+  }, {rankingsFail:true});
+  const live = page.locator('.cfp-live');
+  await live.waitFor();
+  const picker = page.locator('.cfp-board select');
+  await picker.selectOption('2');
+  await page.locator('.cfp-board summary').click();
+  await picker.focus();
+  await page.clock.runFor(500);
+  const y = await page.evaluate(() => { window.scrollTo(0,250); return window.scrollY; });
+  await page.clock.fastForward(31000);
+  await page.getByText(/CFP delayed/).waitFor({timeout:3000});
+  assert.equal(await live.count(),1);
+  fiesta.status = {type:{state:'post',completed:true}};
+  fiesta.competitors[0].winner = true;
+  fiesta.competitors[0].score = '10';
+  await page.clock.fastForward(31000);
+  await live.waitFor({state:'detached',timeout:3000});
+  assert.equal(await picker.inputValue(),'2');
+  assert.ok(await picker.evaluate(el => document.activeElement === el));
+  assert.ok(await page.locator('.cfp-board details').evaluate(el => el.open));
+  assert.equal(await page.evaluate(() => window.scrollY),y);
+  assert.match(await page.locator('.cfp-board section.selected').innerText(), /Utah/);
+  await page.clock.fastForward(310000);
+  assert.equal(requests.length,3);
+  assert.equal(new Set(requests).size,3);
+});
+
+test('390px playoff picture uses the projection only for an empty CFP field', async t => {
+  const page = await cfpPhone(t, () => ({json:{events:require('./fixtures/cfp-season.json').events.slice(0,2)}}));
+  await page.locator('.campus.cfp').waitFor();
+  assert.match(await page.locator('.campus.cfp').innerText(),/Projected field/i);
+});
+
+test('390px leaving the live CFP view cancels its timer', async t => {
+  // Synthetic live status for the scheduled Fiesta Bowl.
+  const season = structuredClone(require('./fixtures/cfp-season.json'));
+  season.events[2].competitions[0].status = {period:1,displayClock:'9:35',type:{state:'in'}};
+  let calls = 0;
+  const page = await cfpPhone(t, () => {
+    calls++;
+    return {json:season};
+  });
+  await page.locator('.cfp-live').waitFor();
+  await page.locator('[data-league-view="poll"]').click();
+  await page.locator('.cfp-board').waitFor({state:'detached'});
+  await page.clock.fastForward(65000);
+  assert.equal(calls,1);
+});

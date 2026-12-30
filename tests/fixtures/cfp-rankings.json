@@ -1,0 +1,690 @@
+{
+  "rankings": [
+    {
+      "name": "Playoff Committee Rankings",
+      "shortName": "CFP Rankings",
+      "season": {
+        "year": 2026
+      },
+      "lastUpdated": "2026-12-06T21:44Z",
+      "ranks": [
+        {
+          "current": 1,
+          "recordSummary": "12-1",
+          "team": {
+            "id": "61",
+            "nickname": "Georgia",
+            "location": "Georgia",
+            "abbreviation": "UGA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 2,
+          "recordSummary": "13-0",
+          "team": {
+            "id": "254",
+            "nickname": "Utah",
+            "location": "Utah",
+            "abbreviation": "UTAH",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 3,
+          "recordSummary": "11-1",
+          "team": {
+            "id": "87",
+            "nickname": "Notre Dame",
+            "location": "Notre Dame",
+            "abbreviation": "ND",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png"
+              }
+            ],
+            "groups": {
+              "shortName": "FBS Indep."
+            }
+          }
+        },
+        {
+          "current": 4,
+          "recordSummary": "12-1",
+          "team": {
+            "id": "154",
+            "nickname": "Wake Forest",
+            "location": "Wake Forest",
+            "abbreviation": "WAKE",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/154.png"
+              }
+            ],
+            "groups": {
+              "shortName": "ACC"
+            }
+          }
+        },
+        {
+          "current": 5,
+          "recordSummary": "10-3",
+          "team": {
+            "id": "251",
+            "nickname": "Texas",
+            "location": "Texas",
+            "abbreviation": "TEX",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/251.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 6,
+          "recordSummary": "10-2",
+          "team": {
+            "id": "2633",
+            "nickname": "Tennessee",
+            "location": "Tennessee",
+            "abbreviation": "TENN",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2633.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 7,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "2390",
+            "nickname": "Miami",
+            "location": "Miami",
+            "abbreviation": "MIA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2390.png"
+              }
+            ],
+            "groups": {
+              "shortName": "ACC"
+            }
+          }
+        },
+        {
+          "current": 8,
+          "recordSummary": "10-2",
+          "team": {
+            "id": "252",
+            "nickname": "BYU",
+            "location": "BYU",
+            "abbreviation": "BYU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/252.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 9,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "84",
+            "nickname": "Indiana",
+            "location": "Indiana",
+            "abbreviation": "IU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 10,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "2641",
+            "nickname": "Texas Tech",
+            "location": "Texas Tech",
+            "abbreviation": "TTU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2641.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 11,
+          "recordSummary": "10-2",
+          "team": {
+            "id": "2294",
+            "nickname": "Iowa",
+            "location": "Iowa",
+            "abbreviation": "IOWA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2294.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 12,
+          "recordSummary": "9-3",
+          "team": {
+            "id": "30",
+            "nickname": "USC",
+            "location": "USC",
+            "abbreviation": "USC",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/30.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 13,
+          "recordSummary": "9-3",
+          "team": {
+            "id": "333",
+            "nickname": "Alabama",
+            "location": "Alabama",
+            "abbreviation": "ALA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/333.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 14,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "201",
+            "nickname": "Oklahoma",
+            "location": "Oklahoma",
+            "abbreviation": "OU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/201.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 15,
+          "recordSummary": "10-3",
+          "team": {
+            "id": "26",
+            "nickname": "UCLA",
+            "location": "UCLA",
+            "abbreviation": "UCLA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/26.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 16,
+          "recordSummary": "9-3",
+          "team": {
+            "id": "12",
+            "nickname": "Arizona",
+            "location": "Arizona",
+            "abbreviation": "ARIZ",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/12.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 17,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "2483",
+            "nickname": "Oregon",
+            "location": "Oregon",
+            "abbreviation": "ORE",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2483.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 18,
+          "recordSummary": "9-3",
+          "team": {
+            "id": "248",
+            "nickname": "Houston",
+            "location": "Houston",
+            "abbreviation": "HOU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/248.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 19,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "57",
+            "nickname": "Florida",
+            "location": "Florida",
+            "abbreviation": "FLA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/57.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 20,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "194",
+            "nickname": "Ohio State",
+            "location": "Ohio State",
+            "abbreviation": "OSU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 21,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "145",
+            "nickname": "Ole Miss",
+            "location": "Ole Miss",
+            "abbreviation": "MISS",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/145.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 22,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "264",
+            "nickname": "Washington",
+            "location": "Washington",
+            "abbreviation": "WASH",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/264.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 23,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "2",
+            "nickname": "Auburn",
+            "location": "Auburn",
+            "abbreviation": "AUB",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 24,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "96",
+            "nickname": "Kentucky",
+            "location": "Kentucky",
+            "abbreviation": "UK",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/96.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 25,
+          "recordSummary": "8-4",
+          "team": {
+            "id": "275",
+            "nickname": "Wisconsin",
+            "location": "Wisconsin",
+            "abbreviation": "WIS",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/275.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "College Football Playoff Seedings",
+      "shortName": "CFP Seedings",
+      "season": {
+        "year": 2026
+      },
+      "lastUpdated": "2026-12-19T23:42Z",
+      "ranks": [
+        {
+          "current": 1,
+          "recordSummary": "12-1",
+          "team": {
+            "id": "61",
+            "nickname": "Georgia",
+            "location": "Georgia",
+            "abbreviation": "UGA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 2,
+          "recordSummary": "13-0",
+          "team": {
+            "id": "254",
+            "nickname": "Utah",
+            "location": "Utah",
+            "abbreviation": "UTAH",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 3,
+          "recordSummary": "11-1",
+          "team": {
+            "id": "87",
+            "nickname": "Notre Dame",
+            "location": "Notre Dame",
+            "abbreviation": "ND",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png"
+              }
+            ],
+            "groups": {
+              "shortName": "FBS Indep."
+            }
+          }
+        },
+        {
+          "current": 4,
+          "recordSummary": "12-1",
+          "team": {
+            "id": "154",
+            "nickname": "Wake Forest",
+            "location": "Wake Forest",
+            "abbreviation": "WAKE",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/154.png"
+              }
+            ],
+            "groups": {
+              "shortName": "ACC"
+            }
+          }
+        },
+        {
+          "current": 5,
+          "recordSummary": "10-3",
+          "team": {
+            "id": "251",
+            "nickname": "Texas",
+            "location": "Texas",
+            "abbreviation": "TEX",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/251.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 6,
+          "recordSummary": "10-2",
+          "team": {
+            "id": "2633",
+            "nickname": "Tennessee",
+            "location": "Tennessee",
+            "abbreviation": "TENN",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2633.png"
+              }
+            ],
+            "groups": {
+              "shortName": "SEC"
+            }
+          }
+        },
+        {
+          "current": 7,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "2390",
+            "nickname": "Miami",
+            "location": "Miami",
+            "abbreviation": "MIA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2390.png"
+              }
+            ],
+            "groups": {
+              "shortName": "ACC"
+            }
+          }
+        },
+        {
+          "current": 8,
+          "recordSummary": "10-2",
+          "team": {
+            "id": "252",
+            "nickname": "BYU",
+            "location": "BYU",
+            "abbreviation": "BYU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/252.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 9,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "84",
+            "nickname": "Indiana",
+            "location": "Indiana",
+            "abbreviation": "IU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 10,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "2641",
+            "nickname": "Texas Tech",
+            "location": "Texas Tech",
+            "abbreviation": "TTU",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2641.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big 12"
+            }
+          }
+        },
+        {
+          "current": 11,
+          "recordSummary": "10-2",
+          "team": {
+            "id": "2294",
+            "nickname": "Iowa",
+            "location": "Iowa",
+            "abbreviation": "IOWA",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2294.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Big Ten"
+            }
+          }
+        },
+        {
+          "current": 12,
+          "recordSummary": "11-2",
+          "team": {
+            "id": "68",
+            "nickname": "Boise St",
+            "location": "Boise State",
+            "abbreviation": "BOIS",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/68.png"
+              }
+            ],
+            "groups": {
+              "shortName": "Pac-12"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
