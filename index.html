@@ -5080,20 +5080,41 @@ function cfpBoard(rounds,data){
 async function renderCfpBoard(tok,view,nav,url){
   const scoreboard=API+LG.cfb.path+'/scoreboard?groups=80&seasontype=3&dates=2026&limit=300';
   const [season,data]=await Promise.all([
-    getJSON(scoreboard,0,AbortSignal.timeout(10000)),
+    getJSON(scoreboard,0,AbortSignal.timeout(10000)).catch(()=>null),
     getJSON(url,5*60e3,AbortSignal.timeout(10000)).catch(()=>({}))
   ]);
   if(tok!==TOKEN)return;
-  let rounds=cfpBracket(season.events,data);
+  if(!season && !cfpCommittee(data).ranked.length)throw Error('CFP scoreboard unavailable');
+  let rounds=cfpBracket(season?.events||[],data);
   if(!rounds){
-    view.innerHTML=nav+tourneyControls('cfb')+cfpPlayoffPicture(data);
+    const warning=season?'':'<p role="status">Couldn’t load live CFP data. <button class="btn sm" data-league-view="playoffs">Retry</button></p>';
+    view.innerHTML=nav+warning+tourneyControls('cfb')+cfpPlayoffPicture(data);
     return;
   }
   view.innerHTML=nav+cfpBoard(rounds,data);
-  function schedule(){
-    const live=rounds.flat().filter(g=>g?.state==='in');
+  function schedule(delayed=false){
+    const games=rounds.flat().filter(Boolean);
+    const live=games.filter(isLive);
     $('#cnt').textContent='CFP · '+live.length+' live';
     setRefresh(live,refresh);
+    if(live.length){
+      if(delayed)$('#rf').textContent='· CFP delayed · retry in 30s';
+      return;
+    }
+    // Give ESPN two minutes to mark a scheduled game live, then wait for the next kickoff.
+    const now=Date.now();
+    const next=games.filter(g=>g.state==='pre').map(g=>Date.parse(g.date))
+      .filter(start=>start>now-120000).sort((a,b)=>a-b)[0];
+    if(!next)return;
+    const waiting=next<=now;
+    const delay=waiting?REFRESH_MS:next-now+20000;
+    // Re-arm long waits within the browser's signed 32-bit timeout limit.
+    RT=setTimeout(()=>{
+      if(tok!==TOKEN)return;
+      if(Date.now()<next || DRAG)return schedule();
+      refresh();
+    },Math.min(delay,2147483647));
+    $('#rf').textContent=waiting?'· Checking for CFP kickoff in 30s':'· Auto-refresh resumes after kickoff ('+fmtTime(new Date(next))+')';
   }
   async function refresh(){
     try{
@@ -5117,8 +5138,7 @@ async function renderCfpBoard(tok,view,nav,url){
       window.scrollTo(0,scroll);
     }catch{
       if(tok!==TOKEN)return;
-      schedule();
-      $('#rf').textContent='· CFP delayed · retry in 30s';
+      schedule(true);
     }
   }
   schedule();

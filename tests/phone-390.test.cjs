@@ -297,7 +297,7 @@ test('NBA East, West and League standings fit at 390px and use the right ESPN st
   await checkView('Western Conference', 15);
 });
 
-async function cfpPhone(t, feed, {rankingsFail=false}={}) {
+async function cfpPhone(t, feed, {rankingsFail=false, time=new Date('2026-12-30T23:30Z')}={}) {
   const page = await browser.newPage({
     viewport: {width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block',
   });
@@ -317,7 +317,7 @@ async function cfpPhone(t, feed, {rankingsFail=false}={}) {
     if (url.pathname.endsWith('/summary')) return route.fulfill({json:{header:{}}});
     return url.origin === new URL(app).origin ? route.continue() : route.abort();
   });
-  await page.clock.install();
+  await page.clock.install({time});
   await page.goto(app+'#cfb', {waitUntil:'domcontentloaded'});
   await page.locator('[data-league-view="playoffs"]').click();
   return page;
@@ -382,7 +382,63 @@ test('390px synthetic CFP live updates preserve view state, retry a failure, and
   assert.equal(new Set(requests).size,3);
 });
 
-test('390px playoff picture uses the projection only for an empty CFP field', async t => {
+test('390px CFP checks after kickoff, retries a late start and follows live scores', async t => {
+  const season = structuredClone(require('./fixtures/cfp-season.json'));
+  const fiesta = season.events[2].competitions[0];
+  let calls = 0;
+  const page = await cfpPhone(t, () => {
+    calls++;
+    if (calls >= 3) fiesta.status = {period:1,displayClock:calls === 3 ? '9:35' : '9:05',type:{state:'in'}};
+    return {json:season};
+  });
+  await page.locator('.cfp-board').waitFor();
+  await page.clock.fastForward(3590000);
+  assert.equal(calls,1);
+  const check = page.waitForResponse(r => r.url().includes('seasontype=3'), {timeout:3000});
+  await page.clock.fastForward(31000);
+  await check;
+  await page.waitForFunction(() => /Checking for CFP kickoff/.test(document.querySelector('#rf').textContent), null, {timeout:3000});
+  await page.clock.fastForward(31000);
+  await page.locator('.cfp-live').waitFor({timeout:3000});
+  assert.equal(calls,3);
+  await page.clock.fastForward(31000);
+  await page.getByText(/9:05/).first().waitFor({timeout:3000});
+  assert.equal(calls,4);
+});
+
+test('390px CFP limits kickoff retries and cancels the next start on exit', async t => {
+  let calls = 0;
+  const page = await cfpPhone(t, () => {
+    calls++;
+    return {json:require('./fixtures/cfp-season.json')};
+  }, {time:new Date('2026-12-31T00:30Z')});
+  await page.locator('.cfp-board').waitFor();
+  await page.waitForFunction(() => /Checking for CFP kickoff/.test(document.querySelector('#rf').textContent), null, {timeout:3000});
+  await page.clock.runFor(180000);
+  await page.waitForFunction(() => !/Checking for CFP kickoff/.test(document.querySelector('#rf').textContent), null, {timeout:3000});
+  const stopped = calls;
+  assert.ok(stopped > 1 && stopped <= 6);
+  await page.clock.fastForward(600000);
+  assert.equal(calls,stopped);
+  await page.locator('[data-league-view="poll"]').click();
+  await page.clock.fastForward(48*3600e3);
+  assert.equal(calls,stopped);
+});
+
+test('390px CFP shows a projection and retries a failed initial scoreboard', async t => {
+  let calls = 0;
+  const page = await cfpPhone(t, () => ++calls === 1 ? {status:503,json:{}} : {json:require('./fixtures/cfp-season.json')});
+  await page.locator('.campus.cfp').waitFor({timeout:3000});
+  assert.match(await page.locator('.campus.cfp').innerText(),/Projected field/i);
+  const warning = page.getByRole('status').filter({hasText:/couldn’t load live CFP data/i});
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),390);
+  await warning.getByRole('button',{name:'Retry'}).click({timeout:3000});
+  await page.locator('.cfp-board').waitFor({timeout:3000});
+  assert.equal(await warning.count(),0);
+  assert.equal(calls,2);
+});
+
+test('390px playoff picture uses the projection for an empty CFP field', async t => {
   const page = await cfpPhone(t, () => ({json:{events:require('./fixtures/cfp-season.json').events.slice(0,2)}}));
   await page.locator('.campus.cfp').waitFor();
   assert.match(await page.locator('.campus.cfp').innerText(),/Projected field/i);

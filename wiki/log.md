@@ -22,3 +22,7 @@ Append-only. Newest entries go at the bottom. Format: `## [YYYY-MM-DD] <operatio
 ## [2026-12-30] feature | Live College Football Playoff picture (#98)
 
 - Added the [2026–27 CFP bracket](cfp.md) to the CFB Playoff picture with live scores, advancement, game details and collapsible committee rankings. Documented the verified bowl paths and saved [phone and desktop screenshots](../docs/screenshots/cfp-live/).
+
+## [2026-12-30] fix | CFP kickoff refresh and scoreboard fallback (#98)
+
+- The [CFP view](cfp.md) now schedules the next kickoff and limits retries for delayed ESPN status updates. An initial scoreboard failure shows the committee projection with a warning and Retry when rankings are available. Added 390px tests for both paths.
