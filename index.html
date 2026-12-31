@@ -1066,6 +1066,49 @@ hub-round-links{position:absolute;inset:0;pointer-events:none;color:color-mix(in
  .event-promo .promo-strip{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:.76rem;padding:8px 14px}
  .promo-strip span:nth-child(3){grid-column:1}.promo-strip b{grid-column:2;grid-row:2}
 }
+.cfp-board{margin-top:12px}
+.cfp-board summary{cursor:pointer;font-size:1rem;font-weight:750;padding:12px 0}
+.cfp-track{container-type:inline-size;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-color:var(--bracket) transparent;scrollbar-width:thin;margin:14px 0}
+.cfp-tree{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:38px;padding:4px}
+.cfp-round{display:grid;grid-template-rows:auto 1fr;scroll-snap-align:start;scroll-margin-left:18px}
+.cfp-round:last-of-type{scroll-snap-align:end;scroll-margin-right:4px}
+.cfp-round h3{margin:0;padding:8px 0;border-bottom:2px solid var(--bracket);font:750 .93rem/1.3 system-ui;color:var(--txt)}
+.cfp-round.current h3{color:var(--bracket)}
+.cfp-games{display:grid;grid-auto-rows:1fr;align-items:center;gap:14px;padding:14px 0}
+cfp-links{position:absolute;inset:0;pointer-events:none;color:var(--bracket)}
+cfp-links path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.cfp-game{width:100%;padding:0;text-align:left;color:var(--txt);font:inherit;cursor:pointer}
+.cfp-game:hover,.cfp-game:focus-visible{outline:2px solid var(--bracket);outline-offset:1px}
+.cfp-game small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;letter-spacing:0;font-size:.75rem}
+.cfp-game small>b:first-child:not(.cfp-live){width:100%;color:var(--bracket);font-size:.83rem}
+.cfp-game:has(.cfp-live){border-color:var(--ok);box-shadow:0 0 16px #22e79538}
+.cfp-live{background:var(--ok);color:#092b2a;border-radius:4px;padding:2px 5px}
+.cfp-side{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 0;margin:0 10px;font-weight:650;font-size:.88rem;overflow-wrap:anywhere}
+.cfp-side+.cfp-side{border-top:1px solid var(--line)}
+.cfp-side b{min-width:24px;color:var(--mut);font-size:.75rem}
+.cfp-side .campus-logo{filter:drop-shadow(0 0 1px #fffd)}
+.cfp-side strong{margin-left:auto;font-size:1rem;font-variant-numeric:tabular-nums}
+.cfp-side.won{color:var(--bracket);font-weight:800}
+.cfp-side.lost{opacity:.65}
+.cfp-info{display:block;margin:0 10px;padding:7px 0;border-top:1px solid var(--line);font-size:.74rem;line-height:1.4;color:var(--mut)}
+.cfp-round:last-of-type .cfp-game{border-color:var(--bracket);background:linear-gradient(130deg,#e5c07816,transparent),var(--card)}
+@container(max-width:879px){
+ .cfp-tree{grid-template-columns:repeat(4,clamp(228px,74%,310px));gap:30px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cfp-round h3,.cfp-game{animation:cfp-enter .28s backwards;animation-delay:calc(var(--round)*135ms + var(--game,0)*55ms)}
+ cfp-links path{stroke-dasharray:1;animation:cfp-draw .35s ease-out backwards;animation-delay:calc(var(--round)*135ms + 130ms)}
+ .cfp-live{animation:cfp-pulse 1.6s ease-in-out infinite}
+ .cfp-tick{animation:cfp-tick .55s ease-out}
+ .cfp-advance{animation:cfp-advance .65s ease-out}
+ .cfp-board .promo-main:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#fff2,transparent 58%);animation:cfp-shine 1.2s ease-out both}
+}
+@keyframes cfp-enter{from{opacity:0;transform:translateY(6px)}}
+@keyframes cfp-draw{from{stroke-dashoffset:1}}
+@keyframes cfp-pulse{50%{opacity:.72;box-shadow:0 0 9px var(--ok)}}
+@keyframes cfp-tick{25%{color:var(--ok);transform:scale(1.28)}}
+@keyframes cfp-advance{from{background:#e5c07855;transform:translateX(-7px)}}
+@keyframes cfp-shine{from{transform:translateX(-80%)}to{transform:translateX(80%)}}
 .tourney-round-picker{display:none}
 @media(max-width:750px){
  .tourney-hero{min-height:150px;padding:17px}.tourney-hero svg{right:-14%;width:55%;opacity:.32}.tourney-hero p{max-width:85%;font-size:.85rem}
@@ -4852,8 +4895,8 @@ function tourneyGame(label,a,b){
   return '<article class="tourney-game"><small>'+esc(label)+'</small>'+side(a)+side(b)+'</article>';
 }
 const tourneySelectedRound=new Map();
-function tourneyRounds(rounds,board,connections){
-  const active=Math.min(tourneySelectedRound.get(board)||0,rounds.length-1);
+function tourneyRounds(rounds,board,connections,defaultRound=0){
+  const active=Math.min(tourneySelectedRound.get(board)??defaultRound,rounds.length-1);
   const options=rounds.map(([label],i)=>'<option value="'+i+'"'+(i===active?' selected':'')+'>'+esc(label.split(' · ')[0])+'</option>').join('');
   const picker=rounds.length>1?'<label class="tourney-round-picker">Round<select aria-label="'+esc(board)+' round">'+options+'</select></label>':'';
   const sections=rounds.map(([label,games],i)=>{
@@ -4960,16 +5003,270 @@ function nflPlayoffPicture(data){
   if(tourneyViews.nfl)return '<div class="tourney-board nfl">'+tourneyHero('nfl',data.season?.displayName||'NFL postseason','NFL playoff bracket','Projected from current seeds. After Wild Card weekend, the No. 1 seed hosts the lowest remaining seed.',data.season?.year)+body.join('')+tourneyRounds([['Super Bowl',[tourneyGame('NFL championship','AFC champion','NFC champion')]]],'Super Bowl')+'</div>';
   return '<div class="gridiron">'+tourneyHero('nfl',data.season?.displayName||'NFL','NFL playoff picture','If the season ended today · Four division leaders and three wild cards per conference.',data.season?.year)+'<div class="gridiron-pair">'+body.join('')+'</div></div>';
 }
-function cfpPlayoffPicture(data){
-  const poll=(data.rankings||[]).find(p=>p.shortName==='CFP Rankings'||p.name==='Playoff Committee Rankings');
+function cfpBracket(events,data){
+  const poll=data.rankings?.find(p=>p.shortName==='CFP Seedings'||p.name==='College Football Playoff Seedings');
+  const seeds=new Map(poll?.ranks?.map(r=>[String(r.team.id),r.current]));
+  const rounds=[[],[],[],[]];
+  const playoffNote=game=>game.notes?.find(n=>n.headline?.startsWith('College Football Playoff'));
+  for(const event of events){
+    if(event.date<'2026-12-13'||event.date>='2027-02-01')continue;
+    const c=event.competitions?.find(playoffNote);
+    if(!c)continue;
+    const headline=playoffNote(c).headline;
+    const round=['First Round','Quarterfinal','Semifinal','National Championship'].findIndex(label=>headline.includes(label));
+    if(round<0)continue;
+    const status=c.status||event.status;
+    const state=status.type.completed?'post':status.type.state;
+    const teams=c.competitors.filter(t=>Number(t.team.id)>0).map(t=>{
+      const seed=seeds.get(String(t.team.id))??t.curatedRank?.current;
+      return {team:t.team,seed:seed>=1&&seed<=12?seed:null,score:t.score,winner:state==='post'&&t.winner===true};
+    });
+    const bowl=headline.match(/\b(Peach|Rose|Fiesta|Cotton|Orange|Sugar) Bowl/)?.[0];
+    rounds[round].push({id:event.id,date:event.date,status,state,teams,bowl,venue:c.venue?.fullName,
+      tv:c.broadcasts?.flatMap(b=>b.names||[]).join(' / '),winner:teams.find(t=>t.winner)});
+  }
+  if(!rounds.some(r=>r.length))return null;
+
+  // 2026–27 CFP paths. Match by team first as ESPN fills the later rounds.
+  const [first,quarters,semis,title]=rounds;
+  const contains=(game,team)=>game.teams.some(t=>t.team.id===team.team.id);
+  const feeds=(game,next)=>game.teams.some(t=>contains(next,t));
+  // Peach and Rose feed Orange. Fiesta and Cotton feed Sugar.
+  const paths=[[8,9,1,'Peach Bowl'],[5,12,4,'Rose Bowl'],[7,10,2,'Fiesta Bowl'],[6,11,3,'Cotton Bowl']];
+  const lanes=paths.map(([host,away,bye,bowl])=>{
+    const scheduled=quarters.find(g=>g.teams.some(t=>t.seed===bye)||g.bowl===bowl);
+    const opening=first.find(g=>scheduled&&feeds(g,scheduled))||first.find(g=>g.teams.some(t=>t.seed===host||t.seed===away));
+    const quarter=quarters.find(g=>opening&&feeds(opening,g))||scheduled;
+    if(quarter){
+      quarter.sources=[null,opening];
+      quarter.teams.sort((a,b)=>Number(b.seed===bye)-Number(a.seed===bye));
+    }
+    return {opening,quarter};
+  });
+  const orange=semis.find(g=>g.bowl==='Orange Bowl'),sugar=semis.find(g=>g.bowl==='Sugar Bowl');
+  // Sort confirmed Orange participants first, Sugar last. Preserve path order within each group.
+  const slots=lanes.map(lane=>{
+    const semi=semis.find(g=>lane.quarter&&feeds(lane.quarter,g));
+    const order=!semi?1:semi===orange?0:2;
+    return {...lane,order};
+  }).sort((a,b)=>a.order-b.order);
+  rounds[0]=slots.map(l=>l.opening);
+  rounds[1]=slots.map(l=>l.quarter);
+  rounds[2]=[orange,sugar];
+  if(orange)orange.sources=rounds[1].slice(0,2);
+  if(sugar)sugar.sources=rounds[1].slice(2);
+  if(title[0])title[0].sources=rounds[2];
+
+  for(const game of rounds.flat().filter(Boolean)){
+    if(!game.sources){ game.slots=game.teams; continue; }
+    const remaining=game.teams.slice();
+    game.slots=game.sources.map(source=>{
+      const index=remaining.findIndex(t=>source?contains(source,t):t.seed&&t.seed<=4);
+      if(index>=0)return remaining.splice(index,1)[0];
+      if(source?.winner)return {team:source.winner.team,seed:source.winner.seed};
+      return {pending:source?.teams.length===2?'Winner of '+source.teams.map(t=>t.team.location).join(' vs '):
+        source?.bowl?'Winner of '+source.bowl:'TBD'};
+    });
+    // An assigned ESPN team takes precedence even when a feeder is missing.
+    game.slots=game.slots.map(slot=>slot.pending&&remaining.length?remaining.shift():slot);
+  }
+  return rounds;
+}
+function cfpContents(game){
+  const {status,state}=game;
+  let when='';
+  if(state==='in'){
+    const period=status.period>4?periodTxt({lg:'cfb',period:status.period}):status.period?'Q'+status.period:'';
+    const intermission=/^STATUS_(HALFTIME|END_)/.test(status.type.name);
+    const clock=intermission?status.type.detail||status.type.description||status.type.shortDetail:
+      [period,status.displayClock].filter(Boolean).join(' · ');
+    when='<b class="cfp-live">LIVE</b> '+esc(clock);
+  }else if(state==='post')when='Final';
+  else if(game.date&&!/TBD|postponed|cancelled/i.test(status.type.detail)){
+    when=fmt(new Date(game.date),{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET';
+  }else when='Time TBD';
+  const side=(t,i)=>{
+    const source=game.sources?.[i];
+    const feeder=source?' data-feeder="'+esc(source.id)+'"':'';
+    if(t.pending)return '<span class="cfp-side tourney-pending"'+feeder+'>'+esc(t.pending)+'</span>';
+    const seed=t.seed?'<b>#'+esc(t.seed)+'</b>':'';
+    const score=state!=='pre'&&t.score!=null?'<strong>'+esc(t.score)+'</strong>':'';
+    return '<span class="cfp-side'+(t.winner?' won':game.winner?' lost':'')+'"'+feeder+'>'+seed+
+      '<img class="campus-logo" alt="" src="'+esc(teamLogoURL('cfb',t.team.id,t.team))+'">'+esc(t.team.location)+
+      (t.winner?'<span aria-label="Winner">✓</span>':'')+score+'</span>';
+  };
+  const info=[game.venue,game.tv].filter(Boolean).map(esc).join(' · ');
+  return '<small>'+(game.bowl?'<b>'+esc(game.bowl)+'</b>':'')+when+'</small>'+game.slots.map(side).join('')+
+    (info?'<span class="cfp-info">'+info+'</span>':'');
+}
+function cfpCard(game){
+  if(!game)return '<div class="tourney-game"><small>Matchup unavailable</small></div>';
+  return '<button type="button" class="tourney-game cfp-game" data-lg="cfb" data-gd="'+esc(game.id)+'">'+
+    cfpContents(game)+'</button>';
+}
+function cfpCurrentRound(rounds){
+  const active=rounds.findIndex(round=>round.some(g=>g?.state==='in'));
+  const next=rounds.findIndex(round=>round.some(g=>g?.state==='pre'));
+  return active>=0?active:next>=0?next:3;
+}
+function cfpTree(rounds){
+  const names=['First round','Quarterfinals','Semifinals','Championship'];
+  const current=cfpCurrentRound(rounds);
+  const columns=rounds.map((games,i)=>{
+    const cards=games.map((game,j)=>'<div style="--game:'+j+'">'+cfpCard(game)+'</div>').join('');
+    return '<section class="cfp-round'+(i===current?' current':'')+'" style="--round:'+i+'"><h3>'+names[i]+'</h3>'+
+      '<div class="cfp-games">'+cards+'</div></section>';
+  });
+  return '<div class="cfp-track" role="region" aria-label="College Football Playoff bracket" tabindex="0">'+
+    '<div class="cfp-tree">'+columns.join('')+'<cfp-links aria-hidden="true"></cfp-links></div></div>';
+}
+// Each slot names its feeder by ESPN event ID. Measure layout offsets so entrance transforms
+// and horizontal scrolling never change the SVG coordinates.
+customElements.define('cfp-links',class extends HTMLElement{
+  connectedCallback(){
+    const tree=this.parentElement;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('width','100%');
+    svg.setAttribute('height','100%');
+    svg.style.overflow='visible';
+    this.append(svg);
+    const draw=()=>{
+      const cards=new Map([...tree.querySelectorAll('.cfp-game')].map(el=>[el.dataset.gd,el]));
+      let index=0;
+      for(const slot of tree.querySelectorAll('[data-feeder]')){
+        const from=cards.get(slot.dataset.feeder);
+        if(!from)continue;
+        const to=slot.closest('.cfp-game');
+        const x=from.offsetLeft+from.offsetWidth,y=from.offsetTop+from.offsetHeight/2;
+        const end=to.offsetTop+to.clientTop+slot.offsetTop+slot.offsetHeight/2;
+        const bend=(x+to.offsetLeft)/2;
+        let path=svg.children[index++];
+        if(!path){
+          path=document.createElementNS(svg.namespaceURI,'path');
+          path.setAttribute('pathLength','1');
+          path.style.setProperty('--round',from.closest('section').style.getPropertyValue('--round'));
+          svg.append(path);
+        }
+        path.setAttribute('d','M'+x+' '+y+' H'+bend+' V'+end+' H'+to.offsetLeft);
+      }
+      while(svg.children.length>index)svg.lastChild.remove();
+    };
+    this.draw=draw;
+    this.observer=new ResizeObserver(draw);
+    this.observer.observe(tree);
+    tree.querySelectorAll('.cfp-games>div,.cfp-game').forEach(el=>this.observer.observe(el));
+  }
+  disconnectedCallback(){this.observer.disconnect();this.replaceChildren();}
+});
+function updateCfpTree(view,rounds,update){
+  const columns=view.querySelectorAll('.cfp-round');
+  const focused=view.querySelector('.cfp-game:focus')?.dataset.gd;
+  update.forEach((games,i)=>games.forEach((game,j)=>{
+    const previous=rounds[i][j];
+    if(cfpCard(game)===cfpCard(previous))return;
+    const cell=columns[i].querySelector('.cfp-games').children[j];
+    // Keep the snap targets and focused game button mounted during clock and score changes.
+    if(!game||game.id!==previous?.id){
+      cell.innerHTML=cfpCard(game);
+      return;
+    }
+    const button=cell.firstElementChild;
+    button.innerHTML=cfpContents(game);
+    button.querySelectorAll('.cfp-side').forEach((row,k)=>{
+      const team=game.slots[k].team;
+      if(!team)return;
+      const old=previous.slots.find(s=>s.team?.id===team.id);
+      if(game.sources?.[k]?.winner?.team.id===team.id&&!previous.sources[k]?.winner)row.classList.add('cfp-advance');
+      if(previous.state==='in'&&old&&old.score!==game.slots[k].score)row.querySelector('strong')?.classList.add('cfp-tick');
+    });
+  }));
+  const current=cfpCurrentRound(update);
+  columns.forEach((column,i)=>column.classList.toggle('current',i===current));
+  view.querySelector('cfp-links').draw();
+  if(focused)view.querySelector('.cfp-game[data-gd="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
+}
+function cfpBoard(rounds,data){
+  const {ranked}=cfpCommittee(data);
+  return '<div class="tourney-board cfb cfp-board">'+tourneyHero('cfb','2026–27','College Football Playoff','12 teams · All kickoff times Eastern',2026)+
+    cfpTree(rounds)+
+    '<details class="campus"><summary>Final committee rankings</summary>'+
+    (ranked.length?cfpRankTable(ranked):'<p class="note">Committee rankings unavailable.</p>')+'</details></div>';
+}
+async function renderCfpBoard(tok,view,nav,url){
+  const scoreboard=API+LG.cfb.path+'/scoreboard?groups=80&seasontype=3&dates=2026&limit=300';
+  const [season,data]=await Promise.all([
+    getJSON(scoreboard,0,AbortSignal.timeout(10000)).catch(()=>null),
+    getJSON(url,5*60e3,AbortSignal.timeout(10000)).catch(()=>({}))
+  ]);
+  if(tok!==TOKEN)return;
+  if(!season && !cfpCommittee(data).ranked.length)throw Error('CFP scoreboard unavailable');
+  let rounds=cfpBracket(season?.events||[],data);
+  if(!rounds){
+    const warning=season?'':'<p role="status">Couldn’t load live CFP data. <button class="btn sm" data-league-view="playoffs">Retry</button></p>';
+    view.innerHTML=nav+warning+tourneyControls('cfb')+cfpPlayoffPicture(data);
+    return;
+  }
+  view.innerHTML=nav+cfpBoard(rounds,data);
+  const track=view.querySelector('.cfp-track');
+  const current=track.querySelector('.current');
+  track.scrollLeft=current.offsetLeft-parseFloat(getComputedStyle(current).scrollMarginLeft);
+  function schedule(delayed=false){
+    const games=rounds.flat().filter(Boolean);
+    const live=games.filter(isLive);
+    $('#cnt').textContent='CFP · '+live.length+' live';
+    setRefresh(live,refresh);
+    if(live.length){
+      if(delayed)$('#rf').textContent='· CFP delayed · retry in 30s';
+      return;
+    }
+    // Give ESPN two minutes to mark a scheduled game live, then wait for the next kickoff.
+    const now=Date.now();
+    const next=games.filter(g=>g.state==='pre').map(g=>Date.parse(g.date))
+      .filter(start=>start>now-120000).sort((a,b)=>a-b)[0];
+    if(!next)return;
+    const waiting=next<=now;
+    const delay=waiting?REFRESH_MS:next-now+20000;
+    // Re-arm long waits within the browser's signed 32-bit timeout limit.
+    RT=setTimeout(()=>{
+      if(tok!==TOKEN)return;
+      if(Date.now()<next || DRAG)return schedule();
+      refresh();
+    },Math.min(delay,2147483647));
+    $('#rf').textContent=waiting?'· Checking for CFP kickoff in 30s':'· Auto-refresh resumes after kickoff ('+fmtTime(new Date(next))+')';
+  }
+  async function refresh(){
+    try{
+      const feed=await getJSON(scoreboard,0,AbortSignal.timeout(10000));
+      if(tok!==TOKEN)return;
+      const update=cfpBracket(feed.events,data);
+      if(!update||update.flat().filter(Boolean).length<rounds.flat().filter(Boolean).length)throw Error('Incomplete playoff scoreboard');
+      const scroll=window.scrollY;
+      updateCfpTree(view,rounds,update);
+      rounds=update;
+      $('#upd').textContent=fmtTime(new Date());
+      schedule();
+      window.scrollTo(0,scroll);
+    }catch{
+      if(tok!==TOKEN)return;
+      schedule(true);
+    }
+  }
+  schedule();
+}
+function cfpRankTable(list){
+  return leagueTable(['CFP rank','Team','Record'],list.map(r=>[esc(r.current),campusTeam('cfb',r.team),esc(r.recordSummary||'—')]));
+}
+function cfpCommittee(data){
+  const poll=data.rankings?.find(p=>p.shortName==='CFP Rankings'||p.name==='Playoff Committee Rankings');
   const ranked=(poll?.ranks||[]).filter(r=>r.team&&r.current>0).sort((a,b)=>a.current-b.current);
+  return {poll,ranked};
+}
+function cfpPlayoffPicture(data){
+  const {poll,ranked}=cfpCommittee(data);
   if(!ranked.length) return '<h2>CFP playoff picture</h2><p class="empty">Committee rankings are unavailable. Check back after the next CFP release.</p>';
   const year=Number(poll.season?.year);
   const title=year===eventPromos.cfb.season?tourneyHero('cfb',year+' · Committee rankings','CFP playoff picture',poll.lastUpdated?'Rankings updated '+fmtStamp(poll.lastUpdated):'Projected from the committee rankings.',year):campusHeading((year||'')+' · Committee rankings','CFP playoff picture',poll);
-  function rankTable(list){
-    return leagueTable(['CFP rank','Team','Record'],list.map(r=>[esc(r.current),campusTeam('cfb',r.team),esc(r.recordSummary||'—')]));
-  }
-  if(year!==2026) return '<div class="campus cfp">'+title+rankTable(ranked)+'<a href="https://collegefootballplayoff.com/" target="_blank" rel="noopener">Official CFP field</a></div>';
+  if(year!==2026) return '<div class="campus cfp">'+title+cfpRankTable(ranked)+'<a href="https://collegefootballplayoff.com/" target="_blank" rel="noopener">Official CFP field</a></div>';
   const bids=[['ACC'],['Big Ten'],['Big 12'],['SEC'],['American','CUSA','C-USA','Conference USA','MAC','Mountain West','MW','Pac-12','Sun Belt']];
   const entrants=bids.map((confs,i)=>{
     const rank=ranked.find(r=>confs.includes(r.team.groups?.shortName));
@@ -5005,7 +5302,7 @@ function cfpPlayoffPicture(data){
   return '<div class="campus cfp">'+title+'<h3>Projected first-round byes</h3><div class="campus-bracket">'+byes+'</div>'+
     '<h3>Projected first round</h3><div class="campus-bracket">'+matches+'</div>'+
     '<h3>Projected field</h3><p class="note">The highest committee-ranked team in each automatic-bid conference is its projected champion.</p>'+
-    leagueTable(['Seed','Team','CFP rank','Record','Bid'],rows)+'<h3>First four out</h3>'+rankTable(ranked.filter(r=>!inside.has(r.team.id)).slice(0,4))+
+    leagueTable(['Seed','Team','CFP rank','Record','Bid'],rows)+'<h3>First four out</h3>'+cfpRankTable(ranked.filter(r=>!inside.has(r.team.id)).slice(0,4))+
     '<p><a href="https://collegefootballplayoff.com/sports/2026/8/9/bracket-place-holder" target="_blank" rel="noopener">Official 2026–27 CFP bracket ↗</a></p></div>';
 }
 async function renderLeagueBoard(lg,tok,view){
@@ -5023,13 +5320,14 @@ async function renderLeagueBoard(lg,tok,view){
   const query=lg==='nba'&&mode==='cup'?'type=3&level=1':mode==='playoffs'?'level=2':'level=3';
   const url=college ? API+LG[lg].path+'/rankings' : 'https://site.api.espn.com/apis/v2/sports/'+LG[lg].path+'/standings?'+query;
   try{
+    if(lg==='cfb'&&mode==='playoffs')return await renderCfpBoard(tok,view,nav,url);
     const data=nbaStandings?await standingsFeed(lg,mode==='league'?1:2):
       (mode==='compare'||mode==='bubble')?await standingsFeed(lg,2):await getJSON(url,5*60e3);
     if(tok!==TOKEN) return;
     if(mode==='compare')return comparisonBoard(lg,data,tok,view,nav);
     if(mode==='bubble')return bubbleBoard(data,tok,view,nav);
     if(mode==='playoffs'){
-      view.innerHTML=nav+tourneyControls(lg)+(lg==='nfl'?nflPlayoffPicture(data):cfpPlayoffPicture(data));
+      view.innerHTML=nav+tourneyControls(lg)+nflPlayoffPicture(data);
       RT=setTimeout(()=>{ if(tok===TOKEN) render(); },5*60e3);
       return;
     }
