@@ -16,7 +16,7 @@ Persistent project context for Sports Hub, maintained by agents under the rules 
 
 - [player-game-breakdown.md](player-game-breakdown.md) — game detail player modal, ESPN play attribution, and efficiency metrics.
 
-- [cfp.md](cfp.md) — real 2026–27 College Football Playoff bracket, seeding, advancement and live updates.
+- [cfp.md](cfp.md) — 2026–27 College Football Playoff bracket, phone navigation, advancement and live updates.
 
 ## Key repo docs
 

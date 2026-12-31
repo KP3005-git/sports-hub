@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 const {events} = require('./fixtures/cfp-season.json');
 const rankings = require('./fixtures/cfp-rankings.json');
 const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
-const helpers = html.slice(html.indexOf('function cfpBracket('), html.indexOf('function cfpBoard('));
+const helpers = html.slice(html.indexOf('function cfpBracket('), html.indexOf('function cfpCurrentRound('));
 const {cfpBracket, cfpCard} = runInNewContext(helpers + ';({cfpBracket,cfpCard})', {
   esc: value => String(value),
   teamLogoURL: (_, id, team) => team.logo,
@@ -18,7 +18,7 @@ test('Dec 30 ESPN sample excludes other bowls, orders the CFP paths and shows th
   const [first, quarters, semis, title] = rounds;
   assert.deepEqual(Array.from(rounds, round => round.length), [4,4,2,1]);
   assert.equal(new Set(rounds.flat().map(g => g.id)).size, 11);
-  assert.equal(rounds.flat().some(g => g.state === 'in'), false);
+  assert.deepEqual(Array.from(rounds.flat().filter(g => g.state === 'in'),g=>g.bowl), ['Fiesta Bowl']);
   assert.deepEqual(Array.from(quarters, g => g.bowl), ['Peach Bowl','Rose Bowl','Fiesta Bowl','Cotton Bowl']);
   assert.deepEqual(Array.from(quarters, g => g.slots[0].seed), [1,4,2,3]);
   first.forEach((game, i) => {
@@ -28,8 +28,18 @@ test('Dec 30 ESPN sample excludes other bowls, orders the CFP paths and shows th
     assert.match(cfpCard(game), new RegExp('>'+game.winner.score+'<'));
   });
   assert.match(cfpCard(first[1]), /#12.*Boise State/);
-  assert.match(cfpCard(quarters[2]), /Fiesta Bowl.*7:30 PM ET.*State Farm Stadium.*TNT/);
-  assert.doesNotMatch(cfpCard(quarters[2]), /<strong>/);
+  assert.match(cfpCard(quarters[2]), /Fiesta Bowl.*LIVE.*Halftime.*#2.*Utah.*>7<.*#7.*Miami.*>10<.*State Farm Stadium.*TNT/);
+  assert.doesNotMatch(cfpCard(quarters[2]), /Q2|0:00/);
+  assert.match(cfpCard(quarters[0]), /Peach Bowl.*4:00 PM ET/);
+  assert.doesNotMatch(cfpCard(quarters[0]), /<strong>/);
+  for(const [round,games] of rounds.entries()){
+    games.forEach((game,i)=>{
+      const feeders=Array.from(cfpCard(game).matchAll(/data-feeder="(.*?)"/g),m=>m[1]);
+      const start=round===1?i:i*2;
+      const expected=round?Array.from(rounds[round-1].slice(start,start+(round===1?1:2)),g=>g.id):[];
+      assert.deepEqual(feeders,expected);
+    });
+  }
   assert.match(cfpCard(semis[0]), /Orange Bowl.*Winner of Georgia vs BYU.*Winner of Wake Forest vs Texas/);
   assert.match(cfpCard(semis[1]), /Sugar Bowl.*Winner of Utah vs Miami.*Winner of Notre Dame vs Iowa/);
   assert.match(cfpCard(title[0]), /Winner of Orange Bowl.*Winner of Sugar Bowl/);
@@ -79,4 +89,12 @@ test('synthetic assigned semifinalists take precedence over default bowl paths',
   assert.equal(quarters[0].bowl,'Fiesta Bowl');
   assert.match(cfpCard(semis[0]), /Utah/);
   assert.doesNotMatch(cfpCard(semis[1]), /Utah/);
+});
+
+test('synthetic end of period uses the ESPN break text', () => {
+  const copy = structuredClone(events);
+  copy[2].competitions[0].status.type = {name:'STATUS_END_PERIOD',state:'in',detail:'End of the 2nd Quarter'};
+  const card = cfpCard(cfpBracket(copy, rankings)[1][2]);
+  assert.match(card,/LIVE.*End of the 2nd Quarter/);
+  assert.doesNotMatch(card,/Q2|0:00/);
 });

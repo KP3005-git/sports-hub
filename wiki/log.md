@@ -26,3 +26,7 @@ Append-only. Newest entries go at the bottom. Format: `## [YYYY-MM-DD] <operatio
 ## [2026-12-30] fix | CFP kickoff refresh and scoreboard fallback (#98)
 
 - The [CFP view](cfp.md) now schedules the next kickoff and limits retries for delayed ESPN status updates. An initial scoreboard failure shows the committee projection with a warning and Retry when rankings are available. Added 390px tests for both paths.
+
+## [2026-12-30] feature | Animated CFP bracket (#98, PR #99)
+
+- Replaced the live [CFP](cfp.md) round picker with four connected columns and phone snap scrolling. Updated the ESPN fixture at Fiesta Bowl halftime. Added tests for connector geometry, live updates, focus, scrolling and reduced motion. Saved [review screenshots and a load clip](../docs/screenshots/cfp-live/v2/).

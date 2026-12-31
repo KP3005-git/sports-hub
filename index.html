@@ -1068,18 +1068,47 @@ hub-round-links{position:absolute;inset:0;pointer-events:none;color:color-mix(in
 }
 .cfp-board{margin-top:12px}
 .cfp-board summary{cursor:pointer;font-size:1rem;font-weight:750;padding:12px 0}
+.cfp-track{container-type:inline-size;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-color:var(--bracket) transparent;scrollbar-width:thin;margin:14px 0}
+.cfp-tree{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:38px;padding:4px}
+.cfp-round{display:grid;grid-template-rows:auto 1fr;scroll-snap-align:start;scroll-margin-left:18px}
+.cfp-round:last-of-type{scroll-snap-align:end;scroll-margin-right:4px}
+.cfp-round h3{margin:0;padding:8px 0;border-bottom:2px solid var(--bracket);font:750 .93rem/1.3 system-ui;color:var(--txt)}
+.cfp-round.current h3{color:var(--bracket)}
+.cfp-games{display:grid;grid-auto-rows:1fr;align-items:center;gap:14px;padding:14px 0}
+cfp-links{position:absolute;inset:0;pointer-events:none;color:var(--bracket)}
+cfp-links path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .cfp-game{width:100%;padding:0;text-align:left;color:var(--txt);font:inherit;cursor:pointer}
 .cfp-game:hover,.cfp-game:focus-visible{outline:2px solid var(--bracket);outline-offset:1px}
 .cfp-game small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;letter-spacing:0;font-size:.75rem}
 .cfp-game small>b:first-child:not(.cfp-live){width:100%;color:var(--bracket);font-size:.83rem}
+.cfp-game:has(.cfp-live){border-color:var(--ok);box-shadow:0 0 16px #22e79538}
 .cfp-live{background:var(--ok);color:#092b2a;border-radius:4px;padding:2px 5px}
-.cfp-side{display:flex;align-items:center;gap:7px;min-height:42px;padding:5px 0;margin:0 10px;font-weight:650;font-size:.88rem;overflow-wrap:anywhere}
+.cfp-side{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 0;margin:0 10px;font-weight:650;font-size:.88rem;overflow-wrap:anywhere}
 .cfp-side+.cfp-side{border-top:1px solid var(--line)}
 .cfp-side b{min-width:24px;color:var(--mut);font-size:.75rem}
 .cfp-side .campus-logo{filter:drop-shadow(0 0 1px #fffd)}
 .cfp-side strong{margin-left:auto;font-size:1rem;font-variant-numeric:tabular-nums}
 .cfp-side.won{color:var(--bracket);font-weight:800}
+.cfp-side.lost{opacity:.65}
 .cfp-info{display:block;margin:0 10px;padding:7px 0;border-top:1px solid var(--line);font-size:.74rem;line-height:1.4;color:var(--mut)}
+.cfp-round:last-of-type .cfp-game{border-color:var(--bracket);background:linear-gradient(130deg,#e5c07816,transparent),var(--card)}
+@container(max-width:879px){
+ .cfp-tree{grid-template-columns:repeat(4,clamp(228px,74%,310px));gap:30px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cfp-round h3,.cfp-game{animation:cfp-enter .28s backwards;animation-delay:calc(var(--round)*135ms + var(--game,0)*55ms)}
+ cfp-links path{stroke-dasharray:1;animation:cfp-draw .35s ease-out backwards;animation-delay:calc(var(--round)*135ms + 130ms)}
+ .cfp-live{animation:cfp-pulse 1.6s ease-in-out infinite}
+ .cfp-tick{animation:cfp-tick .55s ease-out}
+ .cfp-advance{animation:cfp-advance .65s ease-out}
+ .cfp-board .promo-main:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#fff2,transparent 58%);animation:cfp-shine 1.2s ease-out both}
+}
+@keyframes cfp-enter{from{opacity:0;transform:translateY(6px)}}
+@keyframes cfp-draw{from{stroke-dashoffset:1}}
+@keyframes cfp-pulse{50%{opacity:.72;box-shadow:0 0 9px var(--ok)}}
+@keyframes cfp-tick{25%{color:var(--ok);transform:scale(1.28)}}
+@keyframes cfp-advance{from{background:#e5c07855;transform:translateX(-7px)}}
+@keyframes cfp-shine{from{transform:translateX(-80%)}to{transform:translateX(80%)}}
 .tourney-round-picker{display:none}
 @media(max-width:750px){
  .tourney-hero{min-height:150px;padding:17px}.tourney-hero svg{right:-14%;width:55%;opacity:.32}.tourney-hero p{max-width:85%;font-size:.85rem}
@@ -5043,37 +5072,123 @@ function cfpBracket(events,data){
   }
   return rounds;
 }
-function cfpCard(game){
-  if(!game)return '<div class="tourney-game"><small>Matchup unavailable</small></div>';
+function cfpContents(game){
   const {status,state}=game;
   let when='';
   if(state==='in'){
     const period=status.period>4?periodTxt({lg:'cfb',period:status.period}):status.period?'Q'+status.period:'';
-    when='<b class="cfp-live">LIVE</b> '+esc([period,status.displayClock].filter(Boolean).join(' · '));
+    const intermission=/^STATUS_(HALFTIME|END_)/.test(status.type.name);
+    const clock=intermission?status.type.detail||status.type.description||status.type.shortDetail:
+      [period,status.displayClock].filter(Boolean).join(' · ');
+    when='<b class="cfp-live">LIVE</b> '+esc(clock);
   }else if(state==='post')when='Final';
   else if(game.date&&!/TBD|postponed|cancelled/i.test(status.type.detail)){
     when=fmt(new Date(game.date),{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET';
   }else when='Time TBD';
-  const side=t=>{
-    if(t.pending)return '<span class="cfp-side tourney-pending">'+esc(t.pending)+'</span>';
+  const side=(t,i)=>{
+    const source=game.sources?.[i];
+    const feeder=source?' data-feeder="'+esc(source.id)+'"':'';
+    if(t.pending)return '<span class="cfp-side tourney-pending"'+feeder+'>'+esc(t.pending)+'</span>';
     const seed=t.seed?'<b>#'+esc(t.seed)+'</b>':'';
     const score=state!=='pre'&&t.score!=null?'<strong>'+esc(t.score)+'</strong>':'';
-    return '<span class="cfp-side'+(t.winner?' won':'')+'">'+seed+
+    return '<span class="cfp-side'+(t.winner?' won':game.winner?' lost':'')+'"'+feeder+'>'+seed+
       '<img class="campus-logo" alt="" src="'+esc(teamLogoURL('cfb',t.team.id,t.team))+'">'+esc(t.team.location)+
       (t.winner?'<span aria-label="Winner">✓</span>':'')+score+'</span>';
   };
   const info=[game.venue,game.tv].filter(Boolean).map(esc).join(' · ');
-  return '<button type="button" class="tourney-game cfp-game" data-lg="cfb" data-gd="'+esc(game.id)+'">'+
-    '<small>'+(game.bowl?'<b>'+esc(game.bowl)+'</b>':'')+when+'</small>'+game.slots.map(side).join('')+
-    (info?'<span class="cfp-info">'+info+'</span>':'')+'</button>';
+  return '<small>'+(game.bowl?'<b>'+esc(game.bowl)+'</b>':'')+when+'</small>'+game.slots.map(side).join('')+
+    (info?'<span class="cfp-info">'+info+'</span>':'');
 }
-function cfpBoard(rounds,data){
-  const names=['First round','Quarterfinals','Semifinals','National Championship'];
+function cfpCard(game){
+  if(!game)return '<div class="tourney-game"><small>Matchup unavailable</small></div>';
+  return '<button type="button" class="tourney-game cfp-game" data-lg="cfb" data-gd="'+esc(game.id)+'">'+
+    cfpContents(game)+'</button>';
+}
+function cfpCurrentRound(rounds){
   const active=rounds.findIndex(round=>round.some(g=>g?.state==='in'));
   const next=rounds.findIndex(round=>round.some(g=>g?.state==='pre'));
+  return active>=0?active:next>=0?next:3;
+}
+function cfpTree(rounds){
+  const names=['First round','Quarterfinals','Semifinals','Championship'];
+  const current=cfpCurrentRound(rounds);
+  const columns=rounds.map((games,i)=>{
+    const cards=games.map((game,j)=>'<div style="--game:'+j+'">'+cfpCard(game)+'</div>').join('');
+    return '<section class="cfp-round'+(i===current?' current':'')+'" style="--round:'+i+'"><h3>'+names[i]+'</h3>'+
+      '<div class="cfp-games">'+cards+'</div></section>';
+  });
+  return '<div class="cfp-track" role="region" aria-label="College Football Playoff bracket" tabindex="0">'+
+    '<div class="cfp-tree">'+columns.join('')+'<cfp-links aria-hidden="true"></cfp-links></div></div>';
+}
+// Each slot names its feeder by ESPN event ID. Measure layout offsets so entrance transforms
+// and horizontal scrolling never change the SVG coordinates.
+customElements.define('cfp-links',class extends HTMLElement{
+  connectedCallback(){
+    const tree=this.parentElement;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('width','100%');
+    svg.setAttribute('height','100%');
+    svg.style.overflow='visible';
+    this.append(svg);
+    const draw=()=>{
+      const cards=new Map([...tree.querySelectorAll('.cfp-game')].map(el=>[el.dataset.gd,el]));
+      let index=0;
+      for(const slot of tree.querySelectorAll('[data-feeder]')){
+        const from=cards.get(slot.dataset.feeder);
+        if(!from)continue;
+        const to=slot.closest('.cfp-game');
+        const x=from.offsetLeft+from.offsetWidth,y=from.offsetTop+from.offsetHeight/2;
+        const end=to.offsetTop+to.clientTop+slot.offsetTop+slot.offsetHeight/2;
+        const bend=(x+to.offsetLeft)/2;
+        let path=svg.children[index++];
+        if(!path){
+          path=document.createElementNS(svg.namespaceURI,'path');
+          path.setAttribute('pathLength','1');
+          path.style.setProperty('--round',from.closest('section').style.getPropertyValue('--round'));
+          svg.append(path);
+        }
+        path.setAttribute('d','M'+x+' '+y+' H'+bend+' V'+end+' H'+to.offsetLeft);
+      }
+      while(svg.children.length>index)svg.lastChild.remove();
+    };
+    this.draw=draw;
+    this.observer=new ResizeObserver(draw);
+    this.observer.observe(tree);
+    tree.querySelectorAll('.cfp-games>div,.cfp-game').forEach(el=>this.observer.observe(el));
+  }
+  disconnectedCallback(){this.observer.disconnect();this.replaceChildren();}
+});
+function updateCfpTree(view,rounds,update){
+  const columns=view.querySelectorAll('.cfp-round');
+  const focused=view.querySelector('.cfp-game:focus')?.dataset.gd;
+  update.forEach((games,i)=>games.forEach((game,j)=>{
+    const previous=rounds[i][j];
+    if(cfpCard(game)===cfpCard(previous))return;
+    const cell=columns[i].querySelector('.cfp-games').children[j];
+    // Keep the snap targets and focused game button mounted during clock and score changes.
+    if(!game||game.id!==previous?.id){
+      cell.innerHTML=cfpCard(game);
+      return;
+    }
+    const button=cell.firstElementChild;
+    button.innerHTML=cfpContents(game);
+    button.querySelectorAll('.cfp-side').forEach((row,k)=>{
+      const team=game.slots[k].team;
+      if(!team)return;
+      const old=previous.slots.find(s=>s.team?.id===team.id);
+      if(game.sources?.[k]?.winner?.team.id===team.id&&!previous.sources[k]?.winner)row.classList.add('cfp-advance');
+      if(previous.state==='in'&&old&&old.score!==game.slots[k].score)row.querySelector('strong')?.classList.add('cfp-tick');
+    });
+  }));
+  const current=cfpCurrentRound(update);
+  columns.forEach((column,i)=>column.classList.toggle('current',i===current));
+  view.querySelector('cfp-links').draw();
+  if(focused)view.querySelector('.cfp-game[data-gd="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
+}
+function cfpBoard(rounds,data){
   const {ranked}=cfpCommittee(data);
   return '<div class="tourney-board cfb cfp-board">'+tourneyHero('cfb','2026–27','College Football Playoff','12 teams · All kickoff times Eastern',2026)+
-    tourneyRounds(rounds.map((games,i)=>[names[i],games.map(cfpCard)]),'2026–27 CFP','cfp',active>=0?active:next>=0?next:3)+
+    cfpTree(rounds)+
     '<details class="campus"><summary>Final committee rankings</summary>'+
     (ranked.length?cfpRankTable(ranked):'<p class="note">Committee rankings unavailable.</p>')+'</details></div>';
 }
@@ -5092,6 +5207,9 @@ async function renderCfpBoard(tok,view,nav,url){
     return;
   }
   view.innerHTML=nav+cfpBoard(rounds,data);
+  const track=view.querySelector('.cfp-track');
+  const current=track.querySelector('.current');
+  track.scrollLeft=current.offsetLeft-parseFloat(getComputedStyle(current).scrollMarginLeft);
   function schedule(delayed=false){
     const games=rounds.flat().filter(Boolean);
     const live=games.filter(isLive);
@@ -5122,16 +5240,8 @@ async function renderCfpBoard(tok,view,nav,url){
       if(tok!==TOKEN)return;
       const update=cfpBracket(feed.events,data);
       if(!update||update.flat().filter(Boolean).length<rounds.flat().filter(Boolean).length)throw Error('Incomplete playoff scoreboard');
-      // Replace only changed rounds and restore focus by ESPN event ID.
-      const grid=view.querySelector('.cfp-board .tourney-rounds');
-      const lists=grid.querySelectorAll('.tourney-games');
-      const focused=grid.querySelector('button:focus')?.dataset.gd;
       const scroll=window.scrollY;
-      update.forEach((games,i)=>{
-        const cards=games.map(cfpCard).join('');
-        if(cards!==rounds[i].map(cfpCard).join(''))lists[i].innerHTML=cards;
-      });
-      if(focused)grid.querySelector('[data-gd="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
+      updateCfpTree(view,rounds,update);
       rounds=update;
       $('#upd').textContent=fmtTime(new Date());
       schedule();

@@ -12,17 +12,17 @@
             }
           ],
           "status": {
-            "clock": 141,
-            "displayClock": "2:21",
-            "period": 3,
+            "clock": 0,
+            "displayClock": "0:00",
+            "period": 4,
             "type": {
-              "id": "2",
-              "name": "STATUS_IN_PROGRESS",
-              "state": "in",
-              "completed": false,
-              "description": "In Progress",
-              "detail": "2:21 - 3rd Quarter",
-              "shortDetail": "2:21 - 3rd"
+              "id": "3",
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true,
+              "description": "Final",
+              "detail": "Final",
+              "shortDetail": "Final"
             }
           },
           "venue": {
@@ -47,7 +47,8 @@
               "curatedRank": {
                 "current": 24
               },
-              "score": "20"
+              "score": "20",
+              "winner": false
             },
             {
               "id": "213",
@@ -60,7 +61,8 @@
               "curatedRank": {
                 "current": 99
               },
-              "score": "17"
+              "score": "27",
+              "winner": true
             }
           ]
         }
@@ -148,15 +150,15 @@
           "status": {
             "clock": 0,
             "displayClock": "0:00",
-            "period": 0,
+            "period": 2,
             "type": {
-              "id": "1",
-              "name": "STATUS_SCHEDULED",
-              "state": "pre",
+              "id": "23",
+              "name": "STATUS_HALFTIME",
+              "state": "in",
               "completed": false,
-              "description": "Scheduled",
-              "detail": "Wed, December 30th at 7:30 PM EST",
-              "shortDetail": "12/30 - 7:30 PM EST"
+              "description": "Halftime",
+              "detail": "Halftime",
+              "shortDetail": "Halftime"
             }
           },
           "venue": {
@@ -181,7 +183,7 @@
               "curatedRank": {
                 "current": 2
               },
-              "score": "0"
+              "score": "7"
             },
             {
               "id": "2390",
@@ -194,7 +196,7 @@
               "curatedRank": {
                 "current": 7
               },
-              "score": "0"
+              "score": "10"
             }
           ]
         }
